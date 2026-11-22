@@ -11,7 +11,7 @@ const ASSETS = {
   d.documentElement.style.setProperty("--bg-img", 'url("' + ASSETS.bg + '")');            // blurred background (used by styles.css)
   add("icon", ASSETS.favicon, "image/svg+xml"); add("apple-touch-icon", ASSETS.icon192);   // favicon + iPhone home-screen icon
   const manifest = { name: "SmartStock TN", short_name: "SmartStock", start_url: location.origin + "/", scope: location.origin + "/", display: "standalone",
-    background_color: "#141414", theme_color: "#d96900",
+    background_color: "#0b1220", theme_color: "#3b82f6",
     icons: [{ src: ASSETS.icon192, sizes: "192x192", type: "image/png" }, { src: ASSETS.icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }] };
   add("manifest", "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest)));   // "install app" on phones
 })();

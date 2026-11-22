@@ -55,3 +55,8 @@ To change an image: replace it in `design/` and run `python tools/build_assets.p
 * Normal phones never write the repair columns (`is_repair`, `owner_name`), so add/edit works even if migration 005 was not run. A red banner (from `/api/v1/system/check`) tells you which migrations are missing.
 * After an edit the app compares what the server stored with what you typed and shows the difference instead of a silent "Saved".
 * `https://YOUR-SERVICE.onrender.com/health` now shows `"version": "v10"`: open it to confirm the new backend is really live.
+
+## v11 — Save button fix + new UI
+* **Bug fixed:** the dark overlay behind every pop-up had a click handler that returned `false` when you clicked inside the pop-up; the browser treats that as "cancel the click", so the Save button of *Edit phone* and *New repair* never submitted and the "Repaired phone" checkbox could not be ticked. Handlers must not return values.
+* Regression tests: `tools/check_contract.py` rejects that pattern and checks every CSS class used by the app exists; `tools/smoke_test.js` clicks inside a pop-up and replays an edit.
+* New UI: simple dark dashboard (greeting, animated donut, 7-day sales bars, stat tiles), same functions. Accent colour picker in the top bar (default blue).

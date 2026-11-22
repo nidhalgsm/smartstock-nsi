@@ -53,7 +53,8 @@ const badge = s => s ? `<span class="b b-${s}">${ICON[s]} ${RES[s]}</span>` : "<
 const specs = x => [x.ram && x.ram + " GB RAM", x.rom && x.rom + " GB", x.color].filter(Boolean).join(" · ") || "—";
 const copy = t => { try { navigator.clipboard.writeText(t); } catch {} };
 function toast(m, ok) { const e = document.createElement("div"); e.className = "toast" + (ok ? " ok" : ""); e.textContent = m; document.body.appendChild(e); setTimeout(() => e.remove(), 3200); }
-const modal = h => { closeModal(); const m = document.createElement("div"); m.id = "modal"; m.className = "ov"; m.onclick = e => e.target === m && closeModal(); m.innerHTML = `<div class="box">${h}</div>`; document.body.appendChild(m); };
+// NOTE: the overlay click handler must NOT return a value: returning false cancels clicks inside the pop-up (Save buttons, checkboxes)
+const modal = h => { closeModal(); const m = document.createElement("div"); m.id = "modal"; m.className = "ov"; m.onclick = e => { if (e.target === m) closeModal(); }; m.innerHTML = `<div class="box">${h}</div>`; document.body.appendChild(m); };
 const closeModal = () => { const m = $("modal"); if (m) m.remove(); };
 // session is refreshed automatically: no forced logout, several devices at once
 async function apiRaw(path, opts = {}) {
@@ -118,15 +119,20 @@ function shell() {
 function countUp() { document.querySelectorAll("[data-n]").forEach(el => { const n = +el.dataset.n, t0 = performance.now(), f = t => { const p = Math.min(1, (t - t0) / 900); el.textContent = Math.round(n * (1 - (1 - p) ** 3)).toLocaleString("fr-FR"); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
 
 // ---------- dashboard ----------
-async function dash() { $("v").innerHTML = '<div class="bento"><div class="card sk"></div><div class="card sk"></div><div class="card sk"></div></div>';
-  try { const [s, sl] = await Promise.all([api("/dashboard/summary"), api("/sales?page_size=5")]), name = (session.user.email || "").split("@")[0], tot = (s.tunisien + s.parallele) || 1;
-    $("v").innerHTML = `<div class="bento"><div class="card span2 hero"><small class="mut">{{heart}} Welcome, ${esc(name)}</small><div class="big"><span data-n="${s.stock_value_tnd}">0</span> <small>TND</small></div><small class="mut">Total stock value (purchase price)</small>
-    <div class="mini"><div><small>Revenue</small><b data-n="${s.revenue_tnd}">0</b></div><div><small>Margin</small><b class="up">+<span data-n="${s.gross_margin_tnd}">0</span></b></div><div><small>Sold</small><b>${s.sold}</b></div></div>
-    <div class="acts"><button class="pill" onclick="go('add')">{{plus}} Add phone</button><button class="pill w" onclick="go('sell')">{{banknote}} Scan to sell</button></div><div class="orb"></div></div>
-    <div class="card"><h3>Stock split</h3><div class="ring" style="--p:${Math.round(s.tunisien / tot * 100)}%"><div><b>${s.in_stock}</b><small>In stock</small></div></div><div class="leg"><span><i class="d1"></i>Tunisien ${s.tunisien}</span><span><i class="d2"></i>Parallèle ${s.parallele}</span></div></div>
-    <div class="card span2"><h3>{{receipt}} Latest sales</h3><div class="scroll"><table class="tbl"><tbody>${sl.items.map((d, i) => `<tr><td><b>${esc(d.model || "—")}</b><br><small>${esc(d.imei1 || "")}</small></td><td>${esc((d.sale || {}).client_name || "—")}</td><td class="pr"><b>${fmt((d.sale || {}).sale_price)}</b></td></tr>`).join("") || "<tr><td class='mut'>—</td></tr>"}</tbody></table></div></div>
-    <div class="card"><h3>{{shield}} Sajalni</h3><div class="big" style="color:var(--${s.blocked_in_stock ? "bad" : "ok"})">${s.blocked_in_stock}</div><small class="mut">phones blocked in stock</small><br><button class="pill g" style="margin-top:10px" onclick="go('tasjil')">Review</button></div></div>`; countUp();
-  } catch (e) { toast(e.message); } }
+async function dash() { $("v").innerHTML = '<div class="grid"><div class="card sk s4"></div><div class="card sk s8"></div><div class="card sk s12"></div></div>';
+  try { const [s, sl] = await Promise.all([api("/dashboard/summary"), api("/sales?page_size=50")]), name = (session.user.email || "").split("@")[0], h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    const tot = (s.tunisien + s.parallele) || 1, C = 2 * Math.PI * 54, a = C * s.tunisien / tot, b = C * s.parallele / tot, key = d => new Date(d).toLocaleDateString("fr-FR", { timeZone: "Africa/Tunis" });
+    const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return { k: key(d), l: d.toLocaleDateString("en-GB", { weekday: "short" }), v: 0 }; });
+    sl.items.forEach(x => { const z = x.sale || {}, d = days.find(q => q.k === key(z.sale_date)); if (d) d.v += +z.sale_price || 0; });
+    const mx = Math.max(1, ...days.map(d => d.v)), tile = (l, n, u) => `<div class="card tile s3"><small>${l}</small><b><span data-n="${n}">0</span>${u ? ` <em>${u}</em>` : ""}</b></div>`;
+    $("v").innerHTML = `<div class="hello"><h2>${hi}, ${esc(name)}</h2><small>Here is what is happening in your shop</small></div><div class="grid">
+    <div class="card donut s4"><h3>Stock</h3><div class="dn"><svg viewBox="0 0 140 140"><circle class="trk" cx="70" cy="70" r="54"/><circle class="arc" cx="70" cy="70" r="54" stroke-dasharray="${a} ${C - a}" style="stroke:var(--ac)"/><circle class="arc" cx="70" cy="70" r="54" stroke-dasharray="${b} ${C - b}" stroke-dashoffset="${-a}" style="stroke:var(--warn)"/></svg><div class="dc"><b data-n="${s.in_stock}">0</b><small>in stock</small></div></div>
+      <div class="leg"><span><i style="background:var(--ac)"></i>Tunisien ${s.tunisien}</span><span><i style="background:var(--warn)"></i>Parallèle ${s.parallele}</span></div></div>
+    <div class="card s8"><h3>Sales, last 7 days</h3><div class="bars">${days.map((d, i) => `<div class="bar1" title="${fmt(d.v)}" style="--h:${Math.round(d.v / mx * 100)}%;--i:${i}"><i></i><small>${d.l}</small></div>`).join("")}</div></div>
+    ${tile("Stock value", s.stock_value_tnd, "TND")}${tile("Revenue", s.revenue_tnd, "TND")}${tile("Margin", s.gross_margin_tnd, "TND")}${tile("Phones sold", s.sold)}
+    <div class="card s8"><h3>Latest sales</h3><div class="scroll"><table class="tbl"><tbody>${sl.items.slice(0, 5).map(d => `<tr><td><b>${esc(d.model || "—")}</b><br><small>${esc(d.imei1 || "")}</small></td><td>${esc((d.sale || {}).client_name || "—")}</td><td class="pr"><b>${fmt((d.sale || {}).sale_price)}</b></td></tr>`).join("") || "<tr><td class='mut'>—</td></tr>"}</tbody></table></div></div>
+    <div class="card s4"><h3>Sajalni</h3><div class="big" style="color:var(--${s.blocked_in_stock ? "bad" : "ok"})">${s.blocked_in_stock}</div><small>phones blocked in stock</small><br><button class="pill g" style="margin-top:12px" onclick="go('tasjil')">Review</button></div></div>`;
+    countUp(); } catch (e) { toast(e.message); } }
 
 // ---------- lists (stock + sold) ----------
 const L = { stock: { page: 1, q: "", cat: "", from: "", to: "" }, sold: { page: 1, q: "", from: "", to: "" } }, ROWS = {};
@@ -264,8 +270,8 @@ function toggleLang() { LANG = LANG === "fr" ? "en" : "fr"; try { localStorage.s
 document.documentElement.lang = LANG;
 
 // ---------- v6: repair tickets, warranty lookup, notifications, quick search, accent colour ----------
-let ACC = localStorage.getItem("acc") || "#d96900";
-function setAccent(c) { ACC = c; const r = document.documentElement.style; r.setProperty("--ac", c); r.setProperty("--ac2", c); try { localStorage.setItem("acc", c); } catch {} }
+let ACC = localStorage.getItem("acc2") || "#3b82f6";
+function setAccent(c) { ACC = c; const r = document.documentElement.style; r.setProperty("--ac", c); r.setProperty("--ac2", c); try { localStorage.setItem("acc2", c); } catch {} }
 setAccent(ACC);
 const dshort = s => s ? new Date(s).toLocaleDateString("fr-FR", { timeZone: "Africa/Tunis" }) : "—";
 const RS = { received: "Received", in_repair: "In repair", ready: "Ready", delivered: "Delivered" }, RNEXT = { received: "in_repair", in_repair: "ready", ready: "delivered" }, RP = { page: 1, q: "", status: "", from: "", to: "" };
@@ -360,4 +366,6 @@ async function checkSystem() { try { const r = await api("/system/check"); if (!
   window.SYS = `<div class="alert"><span><b>The database needs an update.</b> In Supabase, open SQL Editor and run migration${r.migrations_to_run.length > 1 ? "s" : ""} <b>${r.migrations_to_run.join(", ")}</b> (files in <code>database/migrations</code>), then reload. Missing: ${r.missing.map(m => esc(m.table + "." + m.column)).join(", ")}</span></div>`;
   if ($("sysbar")) $("sysbar").innerHTML = window.SYS; } catch {} }
 
+RX.push([/^Good morning, (.*)$/, "Bonjour, $1"], [/^Good afternoon, (.*)$/, "Bon après-midi, $1"], [/^Good evening, (.*)$/, "Bonsoir, $1"]);
+Object.assign(FR, { "Stock": "Stock", "Sales, last 7 days": "Ventes des 7 derniers jours", "Stock value": "Valeur du stock", "Phones sold": "Téléphones vendus", "in stock": "en stock", "Here is what is happening in your shop": "Voici ce qui se passe dans votre boutique" });
 boot();

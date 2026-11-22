@@ -31,4 +31,14 @@ print("routes:", len(routes)); print("\n".join(bad) if bad else "CONTRACT OK"); 
 js = R("frontend", "app.js"); have = set(re.findall(r"^\s+(\w+): `<", js, re.M)); tok = set(re.findall(r"\{\{(\w+)\}\}", js))
 left = re.findall(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u23E0-\u23FF\u2190-\u21FF\u25D0]", js + R("frontend", "index.html"))
 print("icons:", len(have), "| tokens used:", len(tok)); e = [f"icon token without SVG: {t}" for t in tok - have] + ([f"emoji left: {left}"] if left else [])
-print("\n".join(e) if e else "ICONS OK"); sys.exit(1 if (e or rc) else 0)
+print("\n".join(e) if e else "ICONS OK"); rc = 1 if (e or rc) else 0
+
+# --- a property handler that returns an expression (x.onclick = e => a && b()) returns false -> the browser CANCELS the click/key (dead Save button)
+bad_h = re.findall(r"\.on[a-z]+\s*=\s*(?:\(\w*\)|\w+)\s*=>\s*[^{;\n]*&&[^;\n]*;", js)
+css = R("frontend", "styles.css"); used = set()
+for m in re.findall(r'class="([^"]+)"', js):
+    if "${" in m and "}" not in m: continue
+    used |= {c for c in m.split() if re.fullmatch(r"[a-z][\w-]*", c)}
+no_style = {"hm", "sm", "donut"}; miss = sorted(c for c in used if "." + c not in css and c not in no_style and not c.startswith("b-"))
+print("HANDLERS OK" if not bad_h else "BAD HANDLERS (return false cancels clicks): " + str(bad_h)); print("CSS CLASSES OK" if not miss else "classes used but not styled: " + str(miss))
+sys.exit(1 if (bad_h or miss or rc) else 0)

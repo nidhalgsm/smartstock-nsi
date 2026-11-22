@@ -1,9 +1,9 @@
 // Runs frontend/app.js with a fake DOM + fake API and opens every page. Run: node tools/smoke_test.js
 const vm = require("vm"), fs = require("fs"), path = require("path");
 const el = () => ({ innerHTML: "", style: {}, value: "", dataset: {}, checked: false, disabled: false, appendChild() {}, remove() {}, hasAttribute: () => false, focus() {} });
-const els = {}; const errs = [];
+const els = {}; const created = []; const errs = [];
 Object.assign(global, {
-  document: { querySelector: () => null, head: el(), addEventListener() {}, getElementById: id => els[id] || (els[id] = el()), documentElement: { dataset: {}, lang: "", style: { setProperty() {} }, classList: { toggle() {} } }, body: el(), createElement: () => el(), querySelectorAll: () => [] },
+  document: { querySelector: () => null, head: el(), addEventListener() {}, getElementById: id => els[id] || (els[id] = el()), documentElement: { dataset: {}, lang: "", style: { setProperty() {} }, classList: { toggle() {} } }, body: el(), createElement: () => { const e = el(); created.push(e); return e; }, querySelectorAll: () => [] },
   localStorage: { getItem: () => null, setItem() {} }, MutationObserver: class { observe() {} }, window: { open() { return { document: { write() {}, close() {} }, focus() {}, print() {} }; } }, requestAnimationFrame() {},
   supabase: { createClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange() {}, signInWithPassword: async () => ({ error: null }), signOut: async () => {}, refreshSession: async () => {} } }) },
   location: { origin: "http://x" }, qrcode: () => ({ addData() {}, make() {}, createDataURL: () => "data:x" }), SUPABASE_URL: "u", SUPABASE_ANON_KEY: "k", API: "http://x", confirm: () => true });
@@ -35,6 +35,8 @@ const fx = p => p.startsWith("/system") ? { ok: true, missing: [] } : p.startsWi
   await vm.runInThisContext(`saveForm({ preventDefault() {} }, "dev-1")`);
   if (!String(els.formerr.innerHTML).includes("did not store: ram")) errs.push("silent non-save not detected: " + els.formerr.innerHTML); else out.push("verify:ok");
   errs.length = before;
+  vm.runInThisContext(`modal("<p>x</p>")`); const ov = created.filter(e => e.id === "modal").pop(), clickInside = ov.onclick({ target: {} });
+  if (clickInside === false) errs.push("pop-up overlay cancels clicks inside it (dead Save button)"); else out.push("popup-click:ok");
   console.log(out.join("  ")); console.log(errs.length ? "ERRORS: " + errs.join(" | ") : "SMOKE OK");
   process.exit(errs.length || out.some(x => x.includes("EMPTY")) ? 1 : 0);
 })().catch(e => { console.log("CRASH", e.stack.split("\n").slice(0, 4).join("\n")); process.exit(1); });
