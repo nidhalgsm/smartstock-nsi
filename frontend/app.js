@@ -66,7 +66,16 @@ const SAJ = { autorise: "Autorisé", non_autorise: "Non autorisé", bloque: "Blo
 const ICON = { autorise: "{{check_circle}}", non_autorise: "{{alert}}", bloque: "{{ban}}", enregistre_temporairement: "{{hourglass}}", a_verifier: "{{search}}", erreur: "{{alert_circle}}" }, CAT = { tunisien: "Tunisien", parallele: "Parallèle" };
 const COLORS = "Black,White,Silver,Gray,Space Gray,Graphite,Gold,Rose Gold,Champagne,Blue,Navy Blue,Sky Blue,Ice Blue,Midnight,Starlight,Green,Mint,Olive,Forest Green,Red,Crimson,Burgundy,Pink,Purple,Deep Purple,Lavender,Violet,Yellow,Orange,Coral,Bronze,Copper,Brown,Beige,Cream,Titanium,Natural Titanium,Desert Titanium,Blue Titanium,Teal,Turquoise,Cyan,Magenta,Lime,Aurora,Cosmic Orange,Phantom Black,Iceberg Blue".split(",");
 const badge = s => s ? `<span class="b b-${s}">${ICON[s]} ${RES[s]}</span>` : "<small>—</small>";
-const specs = x => [x.ram && x.ram + " GB RAM", x.rom && x.rom + " GB", x.color].filter(Boolean).join(" · ") || "—";
+const specs = x => [x.ram && x.ram + " GB RAM", x.rom && x.rom + " GB"].filter(Boolean).join(" · ") || "—";
+// the phone colour is shown as a round swatch (hex code or colour name), never as text
+const CN = { black: "#0A0A0C", white: "#F7F7F5", silver: "#C7CBD1", gray: "#8A8F98", grey: "#8A8F98", "space gray": "#4A4A4F", graphite: "#3A3A3C", gold: "#D6B25E", "rose gold": "#E8B7A6", champagne: "#F0E2C4", blue: "#2F6FED", "navy blue": "#1F3A5F", "sky blue": "#8FD0F0", "ice blue": "#CFE8F3", midnight: "#1B2735", starlight: "#F5F1E8", green: "#2ECC71", mint: "#98E8C1", olive: "#808000", "forest green": "#228B22", red: "#E03A3A", crimson: "#DC143C", burgundy: "#800020", pink: "#FF6F91", purple: "#800080", "deep purple": "#3F1D63", lavender: "#E6E6FA", violet: "#8F00FF", yellow: "#F5D33B", orange: "#FF8C1A", coral: "#FF7F50", bronze: "#CD7F32", copper: "#B87333", brown: "#8B4513", beige: "#F5F5DC", cream: "#FFFDD0", titanium: "#8E8E93", "natural titanium": "#C3C7CB", "desert titanium": "#A78B6D", "blue titanium": "#3B4A63", teal: "#008080", turquoise: "#40E0D0", cyan: "#00FFFF", magenta: "#FF00FF", lime: "#A6D609", aurora: "#7FD8C4", "cosmic orange": "#FF6B35", "phantom black": "#101014", "iceberg blue": "#A9C8DE" };
+const cval = c => { const s = String(c).trim();
+  if (/^#([0-9a-f]{3,8})$/i.test(s) || /^(rgb|hsl)a?\(/i.test(s)) return s.replace(/[;:{}]/g, "");   // hex / rgb() / hsl()
+  const k = CN[s.toLowerCase()]; if (k) return k;
+  if (/^[a-z ]+$/i.test(s) && typeof CSS !== "undefined" && CSS.supports("color", s)) return s;       // browser-known colour name
+  return ""; };
+const swatch = c => { if (!c) return ""; const v = cval(c);
+  return `<i class="cdot${v ? "" : " unk"}" style="${v ? "background:" + v : ""}" title="${esc(c)}" aria-label="${esc(c)}"></i>`; };
 const copy = (t, b) => { try { navigator.clipboard.writeText(t); } catch {}
   if (b && b.nodeType === 1) { const h = b.innerHTML; b.innerHTML = "{{check}}"; b.style.color = "var(--ok)"; setTimeout(() => { b.innerHTML = h; b.style.color = ""; }, 1300); toast("Copied " + t, true); } };
 function toast(m, ok) { let w = $("toasts"); if (!w) { w = document.createElement("div"); w.id = "toasts"; w.className = "toasts"; document.body.appendChild(w); }
@@ -97,7 +106,7 @@ async function apiRaw(path, opts = {}) {
   return j;
 }
 function toggleTheme() { const t = document.documentElement.dataset.theme === "light" ? "dark" : "light"; document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch {} syncThemeColor(); }
-function syncThemeColor() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = document.documentElement.dataset.theme === "light" ? "#EEF0F7" : "#090A0F"; }
+function syncThemeColor() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = document.documentElement.dataset.theme === "light" ? "#E6E9F4" : "#06070C"; }
 document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; syncThemeColor();
 
 // ---------- camera barcode scan (BarcodeDetector, ZXing fallback) + USB scanner support ----------
@@ -159,17 +168,21 @@ function shell() { const { em, nm } = meName(), n = NAV.find(n => n[0] === page)
   <nav class="nav"><span class="nav-ind" id="navInd"></span>${nav}</nav>
   <div class="side-foot"><button class="me" onclick="profileMenu(this)" aria-label="Account menu" aria-haspopup="menu"><span class="av">${esc(nm.slice(0, 2))}</span><span class="me-t"><b>${esc(nm)}</b><small>${esc(em)}</small></span>{{chev_ud}}</button></div></aside>
   <div class="scrim" onclick="closeSide()"></div>
-  <main><header class="top glass"><button class="ico mob" aria-label="Open menu" onclick="openSide()">{{menu}}</button><div class="ttl"><small class="crumb" id="crumb">${crumb(n)}</small><h1 id="ttl">${n[2]}</h1></div>
+  <main><header class="top"><button class="ico mob" aria-label="Open menu" onclick="openSide()">{{menu}}</button><div class="ttl"><small class="crumb" id="crumb">${crumb(n)}</small><h1 id="ttl">${n[2]}</h1></div>
   <button class="search" onclick="quick()" aria-label="Search">{{search}}<span>Search phones, IMEI, owners…</span><kbd>Ctrl K</kbd></button>
   <button class="ico bell" title="Notifications" aria-label="Notifications" onclick="bellOpen()">{{bell}}<i id="bellN" class="dotn"></i></button>
   <button class="me" onclick="profileMenu(this)" aria-label="Account menu" aria-haspopup="menu" title="${esc(em)}"><span class="av">${esc(nm.slice(0, 2))}</span></button></header>
-  <div id="sysbar"></div><div id="v" class="view"></div></main></div>`;
+  <div id="sysbar"></div><div id="v" class="view"></div></main>
+  <nav class="tabbar glass" aria-label="Quick navigation"><span class="tab-ind" id="tabInd"></span>${[["dash", "{{dash}}", "Home"], ["stock", "{{box}}", "Stock"], ["sell", "{{banknote}}", "Sell"], ["tasjil", "{{shield}}", "Sajalni"]].map(([k, i, l]) => `<button data-k="${k}" onclick="go('${k}')">${i}<span>${l}</span></button>`).join("")}<button data-k="more" onclick="openSide()">{{menu}}<span>More</span></button></nav></div>`;
   const ind = $("navInd"); ind.style.transition = "none"; moveInd(); requestAnimationFrame(() => { ind.style.transition = ""; });
   updateBell(); if (!window.BELL || Date.now() - window.bellAt > 300000) setTimeout(loadBell, 3000);
   if ($("sysbar")) $("sysbar").innerHTML = window.SYS || ""; if (window.SYS === undefined) { window.SYS = ""; setTimeout(checkSystem, 1500); }
   renderPage();
 }
-function moveInd() { const b = document.querySelector(".nav button.on"), i = $("navInd"); if (!b || !i) return; i.style.transform = `translateY(${b.offsetTop}px)`; i.style.height = b.offsetHeight + "px"; }
+const jelly = el => { el.classList.remove("jelly"); void el.offsetWidth; el.classList.add("jelly"); };
+function moveInd() { const b = document.querySelector(".nav button.on"), i = $("navInd"); if (b && i) { const y = b.offsetTop; if (i.dataset.y && +i.dataset.y !== y) jelly(i); i.dataset.y = y; i.style.transform = `translateY(${y}px)`; i.style.height = b.offsetHeight + "px"; } moveTab(); }
+function moveTab() { const t = document.querySelector(".tabbar"), i = $("tabInd"); if (!t || !i) return; const b = t.querySelector(`button[data-k="${page}"]`) || t.querySelector('button[data-k="more"]');
+  t.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); if (!b.offsetWidth) return; const x = b.offsetLeft; if (i.dataset.x && +i.dataset.x !== x) jelly(i); i.dataset.x = x; i.style.transform = `translateX(${x}px)`; i.style.width = b.offsetWidth + "px"; }
 function toggleSide() { MINI = !MINI; try { localStorage.setItem("side_mini", MINI ? "1" : "0"); } catch {} const a = $("shell"); if (a) a.classList.toggle("mini", MINI); moveInd(); }
 const openSide = () => { const a = $("shell"); if (a) { a.classList.add("open"); setTimeout(moveInd, 50); } }, closeSide = () => { const a = $("shell"); if (a) a.classList.remove("open"); };
 addEventListener("resize", () => moveInd());
@@ -216,7 +229,7 @@ async function dash() { $("v").innerHTML = `<div class="kpis">${'<div class="car
       <div class="chart-x">${days.map(d => `<span>${esc(d.l)}</span>`).join("")}</div></div>
     <div class="card s4"><div class="card-h"><h3>Stock</h3><button class="lnk" onclick="go('stock')">View all {{arrow_right}}</button></div><div class="dn"><svg viewBox="0 0 140 140"><circle class="trk" cx="70" cy="70" r="54"/><circle class="arc" cx="70" cy="70" r="54" stroke-dasharray="${a} ${C - a}" style="stroke:var(--info)"/><circle class="arc" cx="70" cy="70" r="54" stroke-dasharray="${b} ${C - b}" stroke-dashoffset="${-a}" style="stroke:var(--warn)"/></svg><div class="dc"><b data-n="${s.in_stock}">0</b><small>in stock</small></div></div>
       <div class="leg"><span><i style="background:var(--info)"></i>Tunisien<b>${s.tunisien}</b></span><span><i style="background:var(--warn)"></i>Parallèle<b>${s.parallele}</b></span></div></div>
-    <div class="card s8"><div class="card-h"><h3>Latest sales</h3><button class="lnk" onclick="go('sold')">View all {{arrow_right}}</button></div><div class="scroll"><table class="tbl flat"><tbody>${sl.items.slice(0, 5).map(d => { const z = d.sale || {}; return `<tr><td><div class="dev"><span class="d-ic">{{phone}}</span><div><b>${esc(d.model || "—")}</b><small>${esc(d.imei1 || d.serial_number || "")}</small></div></div></td><td class="hide-sm">${esc(z.client_name || "—")}<br><small>${fdate(z.sale_date)}</small></td><td style="text-align:right"><b class="pr">${fmt(z.sale_price)}</b></td></tr>`; }).join("") || `<tr><td><div class="empty">{{receipt}}<b>No sales yet</b><small>Sales you record will show here.</small></div></td></tr>`}</tbody></table></div></div>
+    <div class="card s8"><div class="card-h"><h3>Latest sales</h3><button class="lnk" onclick="go('sold')">View all {{arrow_right}}</button></div><div class="scroll"><table class="tbl flat"><tbody>${sl.items.slice(0, 5).map(d => { const z = d.sale || {}; return `<tr><td><div class="dev"><span class="d-ic">{{phone}}</span><div><b>${esc(d.model || "—")}</b><small>${esc(d.imei1 || d.serial_number || "")}${swatch(d.color)}</small></div></div></td><td class="hide-sm">${esc(z.client_name || "—")}<br><small>${fdate(z.sale_date)}</small></td><td style="text-align:right"><b class="pr">${fmt(z.sale_price)}</b></td></tr>`; }).join("") || `<tr><td><div class="empty">{{receipt}}<b>No sales yet</b><small>Sales you record will show here.</small></div></td></tr>`}</tbody></table></div></div>
     <div class="card s4 saj"><div><div class="card-h"><h3>Sajalni</h3><span class="k-ic ${s.blocked_in_stock ? "bad" : "ok"}">{{${s.blocked_in_stock ? "ban" : "shield"}}}</span></div><div class="big" style="color:var(--${s.blocked_in_stock ? "bad" : "ok"})">${s.blocked_in_stock}</div><small>phones blocked in stock</small></div><button class="pill g" style="margin-top:18px" onclick="go('tasjil')">Review {{arrow_right}}</button></div></div>`;
     countUp(); } catch (e) { toast(e.message); } }
 
@@ -237,7 +250,7 @@ async function load(kind) { const st = L[kind], sold = kind === "sold", p = new 
     $("pg").innerHTML = `<button class="pill g" ${st.page <= 1 ? "disabled" : ""} onclick="L.${kind}.page--;load('${kind}')">{{arrow_left}}</button><span>Page ${st.page} / ${pages} · ${r.total}</span><button class="pill g" ${st.page >= pages ? "disabled" : ""} onclick="L.${kind}.page++;load('${kind}')">{{arrow_right}}</button>`;
   } catch (e) { toast(e.message); } }
 function row(x, i, kind) { const s = x.sale || {}, rep = !!x.is_repair, sold = kind === "sold";
-  const c1 = sold ? `<b>${esc(x.model || "—")}</b><br><small>${fdate(s.sale_date)}${s.client_name ? " · {{user}} " + esc(s.client_name) : ""}</small>` : `<b>${esc(x.model || "—")}</b><br><small>${rep && x.owner_name ? "{{user}} " + esc(x.owner_name) + " · " : ""}${esc(specs(x))}</small>`;
+  const c1 = sold ? `<b>${esc(x.model || "—")}</b><br><small>${fdate(s.sale_date)}${s.client_name ? " · {{user}} " + esc(s.client_name) : ""}${swatch(x.color)}</small>` : `<b>${esc(x.model || "—")}</b><br><small>${rep && x.owner_name ? "{{user}} " + esc(x.owner_name) + " · " : ""}${esc(specs(x))}${swatch(x.color)}</small>`;
   const c5 = sold ? `<b class="pr">${fmt(s.sale_price)}</b><br><small>Margin: ${s.sale_price != null && x.purchase_price != null ? fmt(s.sale_price - x.purchase_price) : "—"}</small>` : `<b class="pr">${fmt(x.expected_sale_price)}</b><br><small>Buy: ${fmt(x.purchase_price)}</small>`;
   const acts = sold ? `<button class="pill w" title="Receipt" onclick="receipt(${i})">{{receipt}}</button><button class="ico" title="Edit Sajalni status" onclick="editSaj(${i})">{{shield}}</button><button class="ico" title="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Return / defective" onclick="statusForm('${x.id}')">{{undo}}</button>`
     : `${`<button class="pill w" title="Sell" onclick="go('sell','${esc(x.imei1 || x.serial_number || "")}')">{{banknote}}</button>`}<button class="ico" title="View" onclick="readDev(${i})">{{eye}}</button><button class="ico" title="Edit" onclick="editDev(${i})">{{pencil}}</button><button class="ico" title="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Status" onclick="statusForm('${x.id}')">{{sliders}}</button><button class="ico danger" title="Delete" onclick="delDev(${i})">{{trash}}</button>`;
@@ -369,7 +382,7 @@ async function loadRepairs() { const p = new URLSearchParams({ page: RP.page, pa
   try { const [r, c] = await Promise.all([api("/repairs?" + p), api("/repairs/counts")]), pages = Math.max(1, Math.ceil(r.total / 10)); if (RP.page > pages) { RP.page = pages; return loadRepairs(); }
     ROWS.repairs = r.items;
     $("rchips").innerHTML = [["", "All"], ...Object.entries(RS)].map(([k, l]) => `<button class="pill ${RP.status === k ? "on" : "g"}" onclick="RP.status='${k}';RP.page=1;loadRepairs()">${l} ${k ? c[k] || 0 : c.all || 0}</button>`).join("");
-    $("rb").innerHTML = r.items.map((x, i) => `<tr><td><b>${esc(x.owner_name)}</b><br><small>${esc(x.owner_phone || "—")}</small></td><td><b>${esc(x.model || "—")}</b><br><small>${esc(x.color || "")}${x.imei1 ? " · " + esc(x.imei1) : ""}</small></td><td>${esc(x.issue || "—")}</td>
+    $("rb").innerHTML = r.items.map((x, i) => `<tr><td><b>${esc(x.owner_name)}</b><br><small>${esc(x.owner_phone || "—")}</small></td><td><b>${esc(x.model || "—")}</b><br><small>${x.imei1 ? esc(x.imei1) : ""}${swatch(x.color)}</small></td><td>${esc(x.issue || "—")}</td>
       <td><b class="pr">${fmt(x.price)}</b></td><td><small>In: ${dshort(x.received_at)}<br>Out: ${dshort(x.delivered_at)}</small></td><td><span class="b rb-${x.status}">${RS[x.status] || x.status}</span></td>
       <td><div class="acts">${RNEXT[x.status] ? `<button class="pill w" title="Next step" onclick="repairNext('${x.id}','${RNEXT[x.status]}')">{{arrow_right}} ${RS[RNEXT[x.status]]}</button>` : ""}<button class="ico" title="Edit" onclick="repairForm(${i})">{{pencil}}</button>
       <button class="ico" title="Receipt" onclick="repairReceipt(${i})">{{receipt}}</button><button class="ico" title="WhatsApp" onclick="repairWa(${i})">{{message}}</button><button class="ico danger" title="Delete" onclick="repairDel('${x.id}')">{{trash}}</button></div></td></tr>`).join("")
@@ -447,7 +460,7 @@ const lib = (name, url, ready) => ready() ? Promise.resolve() : new Promise((ok,
 const idle = f => ("requestIdleCallback" in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2500));
 idle(() => { lib("QR code", QR_URL, () => typeof qrcode !== "undefined").catch(() => {}); if (!("BarcodeDetector" in window)) lib("scanner", ZX_URL, () => window.ZXing).catch(() => {}); });
 // Lite mode: no blur / animations. On by default for phones and weak computers; switch it with the lightning button.
-let LITE = localStorage.getItem("lite"); LITE = LITE === null ? ((window.innerWidth || 1000) <= 900 || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4) : LITE === "1";
+let LITE = localStorage.getItem("lite"); LITE = LITE === null ? ((navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2) : LITE === "1";
 const applyLite = () => document.documentElement.classList.toggle("lite", LITE); applyLite();
 function toggleLite() { LITE = !LITE; try { localStorage.setItem("lite", LITE ? "1" : "0"); } catch {} applyLite(); toast(LITE ? "Lite mode ON (faster)" : "Lite mode OFF (full effects)", true); }
 
@@ -466,4 +479,5 @@ Object.assign(FR, { "Overview": "Vue d'ensemble", "Inventory": "Inventaire", "Sa
   "Scan the barcode or type the IMEI, then fill in the details.": "Scannez le code-barres ou saisissez l'IMEI, puis complétez les détails.", "Scan or type the IMEI or serial number to find it.": "Scannez ou saisissez l'IMEI ou le N° de série.", "Phone: 1 year · Battery: 3 months from the sale date.": "Téléphone : 1 an · Batterie : 3 mois à partir de la vente.",
   "Delete": "Supprimer", "Confirm": "Confirmer", "Are you sure?": "Êtes-vous sûr ?", "Delete this phone?": "Supprimer ce téléphone ?", "Delete this repair?": "Supprimer cette réparation ?", "Sell anyway?": "Vendre quand même ?", "Sell anyway": "Vendre quand même", "No sale price was entered.": "Aucun prix de vente saisi.",
   "This repair ticket will be deleted.": "Ce ticket de réparation sera supprimé.", "Exports": "Exports", "No history yet": "Aucun historique", "Email": "E-mail", "Account menu": "Menu du compte", "Open menu": "Ouvrir le menu", "Collapse sidebar": "Réduire le menu", "View": "Voir", "Edit": "Modifier", "Copy IMEI": "Copier l'IMEI", "From": "Du", "To": "Au" });
+Object.assign(FR, { "Home": "Accueil", "More": "Plus" });
 boot();
