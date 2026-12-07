@@ -5,12 +5,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from ...core import sb, current_user, audit, fetch_all
+from ...core import sb, current_user, audit, fetch_all, ALERTS
+from ...payload import saj_of
 
 router = APIRouter(tags=["extras"])
 now = lambda: datetime.now(timezone.utc)
 iso = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
-SAJ = ("autorise", "non_autorise", "bloque")
 
 
 def add_months(d, m):
@@ -40,16 +40,22 @@ def _dev(device_id):
     return r[0]
 
 
+def record_saj(d, new, user, source, message=None):
+    """ONE place for every Sajalni change: the phone's status (the only source of truth, used by the Sajalni page,
+    Stock, the bell and the dashboard) + a line in its Sajalni history. new: autorise / non_autorise / None (= À vérifier)."""
+    new = saj_of(new)
+    row = sb.table("tasjil_checks").insert({"device_id": d["id"], "imei_checked": d.get("imei1"), "serial_checked": d.get("serial_number"),
+                                            "result_status": new or "a_verifier", "source": source, "message": message,
+                                            "checked_by": user.id}).execute().data[0]
+    if saj_of(d.get("sajalni_status")) != new or d.get("sajalni_status") == "bloque":
+        sb.table("devices").update({"sajalni_status": new, "updated_at": now().isoformat()}).eq("id", d["id"]).execute()
+    audit(user, "tasjil.check", "tasjil_check", row["id"], new or "a_verifier")
+    return row
+
+
 @router.post("/devices/{device_id}/tasjil-checks", status_code=201)
 def add_check(device_id: str, t: TasjilIn, user=Depends(current_user)):
-    d = _dev(device_id)
-    row = sb.table("tasjil_checks").insert({"device_id": device_id, "imei_checked": d["imei1"], "serial_checked": d["serial_number"],
-                                            "result_status": t.result_status, "source": t.source, "message": t.message,
-                                            "checked_by": user.id}).execute().data[0]
-    if t.result_status in SAJ:
-        sb.table("devices").update({"sajalni_status": t.result_status, "updated_at": now().isoformat()}).eq("id", device_id).execute()
-    audit(user, "tasjil.check", "tasjil_check", row["id"], t.result_status)
-    return row
+    return record_saj(_dev(device_id), t.result_status, user, t.source, t.message)
 
 
 @router.get("/devices/{device_id}/tasjil-checks")
@@ -59,10 +65,10 @@ def list_checks(device_id: str, user=Depends(current_user)):
 
 @router.patch("/devices/{device_id}/sajalni")
 def set_sajalni(device_id: str, s: SajIn, user=Depends(current_user)):
-    """Edit ONLY the Sajalni status (works for sold phones too)."""
-    _dev(device_id)
-    sb.table("devices").update({"sajalni_status": s.sajalni_status, "updated_at": now().isoformat()}).eq("id", device_id).execute()
-    audit(user, "device.sajalni", "device", device_id, f"Sajalni → {s.sajalni_status or 'not checked'}")
+    """Change ONLY the Sajalni status (quick buttons on the Sajalni page, sold phones)."""
+    d = _dev(device_id)
+    if saj_of(d.get("sajalni_status")) != saj_of(s.sajalni_status) or d.get("sajalni_status") == "bloque":
+        record_saj(d, s.sajalni_status, user, "Manual change")
     return {"ok": True}
 
 
@@ -85,6 +91,8 @@ def history(device_id: str, user=Depends(current_user)):
     for s in sb.table("sales").select("*").eq("device_id", device_id).execute().data:
         ev.append({"at": s["sale_date"], "text": f"Sold to {s['client_name'] or '?'} by {s['seller_name'] or '?'}" +
                    (f" for {s['sale_price']} TND" if s["sale_price"] is not None else "")})
+        if s.get("cancelled_at"):
+            ev.append({"at": s["cancelled_at"], "text": "Sale cancelled (return)" + (f": {s['cancel_reason']}" if s.get("cancel_reason") else "")})
     for c in sb.table("tasjil_checks").select("*").eq("device_id", device_id).execute().data:
         ev.append({"at": c["checked_at"], "text": f"Sajalni check: {c['result_status']} ({c['source'] or '—'})"})
     return sorted(ev, key=lambda e: e["at"], reverse=True)
@@ -92,23 +100,15 @@ def history(device_id: str, user=Depends(current_user)):
 
 def _alerts_compute(days: int):
     cut = now() - timedelta(days=days)
-    devs = fetch_all(lambda: sb.table("devices").select("id,model,category,imei1,imei2,serial_number,purchase_date,sajalni_status")
+    devs = fetch_all(lambda: sb.table("devices").select("*")
                      .eq("status", "in_stock").is_("deleted_at", "null").order("id"))
-    last = {}
-    for c in fetch_all(lambda: sb.table("tasjil_checks").select("device_id,checked_at,result_status").order("checked_at", desc=True).order("id")):
-        last.setdefault(c["device_id"], c)
-    never, old, slow = [], [], []
-    for d in devs:
-        if d["category"] == "parallele":
-            c = last.get(d["id"])
-            if not c:
-                never.append(d)
-            elif iso(c["checked_at"]) < cut or c["result_status"] in ("a_verifier", "erreur"):
-                old.append(d)
-        if iso(d["purchase_date"]) < cut:
-            slow.append({**d, "days": (now() - iso(d["purchase_date"])).days})
+    slow = [{**d, "days": (now() - iso(d["purchase_date"])).days} for d in devs if iso(d["purchase_date"]) < cut]
+    last = tasjil_last(None)  # latest Sajalni check of each phone
+    old = sorted(({**d, "checked_at": last[d["id"]]["checked_at"], "days": (now() - iso(last[d["id"]]["checked_at"])).days} for d in devs
+                  if d["category"] == "parallele" and not d.get("is_repair") and saj_of(d["sajalni_status"]) and d["id"] in last
+                  and iso(last[d["id"]]["checked_at"]) < cut), key=lambda x: -x["days"])
     wl = []  # warranties (phone 12 months, battery 3 months) ending soon
-    for s in fetch_all(lambda: sb.table("sales").select("id,sale_date,client_name,devices(model,imei1)")
+    for s in fetch_all(lambda: sb.table("sales").select("id,sale_date,client_name,devices(model,imei1)").is_("cancelled_at", "null")
                        .gte("sale_date", (now() - timedelta(days=370)).isoformat()).order("id")):
         for kind, m in (("phone", 12), ("battery", 3)):
             end = add_months(iso(s["sale_date"]), m)
@@ -116,8 +116,13 @@ def _alerts_compute(days: int):
                 dv = s.get("devices") or {}
                 wl.append({"kind": kind, "model": dv.get("model"), "imei1": dv.get("imei1"), "client_name": s["client_name"],
                            "ends": end.isoformat(), "days": (end - now()).days})
-    return {"never": never, "old": old, "slow": sorted(slow, key=lambda x: -x["days"]), "warranty": wl,
-            "blocked": [d for d in devs if d["sajalni_status"] == "bloque"]}
+    return {"to_check": [d for d in devs if needs_check(d)], "blocked": [d for d in devs if saj_of(d["sajalni_status"]) == "non_autorise"],
+            "old": old, "slow": sorted(slow, key=lambda x: -x["days"]), "warranty": wl}
+
+
+def needs_check(d):
+    """À vérifier = parallel phone in stock with no Sajalni status yet (Tunisian and repaired phones need no check)."""
+    return d["category"] == "parallele" and not d.get("is_repair") and saj_of(d["sajalni_status"]) is None
 
 
 @router.get("/warranty/{code}")
@@ -125,7 +130,7 @@ def warranty(code: str, user=Depends(current_user)):
     """Warranty lookup by IMEI / serial: returns the sold phone with its latest sale."""
     if not re.fullmatch(r"[A-Za-z0-9._-]{4,40}", code):
         raise HTTPException(400, "Invalid code")
-    rows = sb.table("devices").select("*, sales!inner(*)").is_("deleted_at", "null").or_(
+    rows = sb.table("devices").select("*, sales!inner(*)").is_("deleted_at", "null").is_("sales.cancelled_at", "null").or_(
         f"imei1.eq.{code},imei2.eq.{code},serial_number.eq.{code}").execute().data
     if not rows:
         raise HTTPException(404, "No sold phone with this IMEI / Serial Number")
@@ -135,17 +140,25 @@ def warranty(code: str, user=Depends(current_user)):
     return d
 
 
-_ALERTS = {}
-
-
 @router.get("/alerts")
 def alerts(days: int = 30, user=Depends(current_user)):
-    hit = _ALERTS.get(days)  # heavy computation: reuse it for 60 seconds
+    hit = ALERTS.get(days)  # heavy computation: reused for 60 seconds, emptied by every change (see core.audit)
     if hit and time.time() - hit[0] < 60:
         return hit[1]
     data = _alerts_compute(days)
-    _ALERTS[days] = (time.time(), data)
+    ALERTS[days] = (time.time(), data)
     return data
+
+
+@router.get("/tasjil/summary")
+def tasjil_summary(user=Depends(current_user)):
+    """Number of phones in stock in each Sajalni group (the 3 cards of the Sajalni page)."""
+    from .devices import saj_filter
+    out = {}
+    for k in ("a_verifier", "autorise", "non_autorise"):
+        q = saj_filter(sb.table("devices").select("id", count="exact").eq("status", "in_stock").is_("deleted_at", "null"), k)
+        out[k] = q.limit(1).execute().count or 0
+    return out
 
 
 @router.get("/tasjil/last")
@@ -170,7 +183,7 @@ def export(kind: str, user=Depends(current_user)):
                          .eq("status", "in_stock").is_("deleted_at", "null").order("id"))
     if kind == "sales":
         out = []
-        for d in fetch_all(lambda: sb.table("devices").select(cols + ", sales!inner(sale_date,sale_price,seller_name,client_name)").eq("status", "sold").order("id")):
+        for d in fetch_all(lambda: sb.table("devices").select(cols + ", sales!inner(sale_date,sale_price,seller_name,client_name)").is_("sales.cancelled_at", "null").eq("status", "sold").order("id")):
             s = d.pop("sales")
             out.append({**d, **(max(s, key=lambda x: x["sale_date"]) if isinstance(s, list) else s)})
         return out

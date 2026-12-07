@@ -1,6 +1,7 @@
 import re
 from typing import Literal, Optional
 from pydantic import BaseModel, field_validator, model_validator
+from .payload import norm_model, saj_of
 
 
 def luhn_ok(s: str) -> bool:
@@ -36,6 +37,16 @@ class DeviceIn(BaseModel):
     def blank_to_none(cls, v):
         return None if v is None else (str(v).strip() or None)
 
+    @field_validator("model")
+    @classmethod
+    def model_tidy(cls, v):
+        return norm_model(v)
+
+    @field_validator("sajalni_status")
+    @classmethod
+    def saj_tidy(cls, v):
+        return saj_of(v)
+
     @field_validator("imei1", "imei2")
     @classmethod
     def imei_format(cls, v):  # TEXT, so leading zeros are kept
@@ -63,3 +74,4 @@ class SaleIn(BaseModel):
     seller_name: Optional[str] = None
     client_name: Optional[str] = None
     notes: Optional[str] = None
+    customer_id: Optional[str] = None

@@ -60,3 +60,61 @@ To change an image: replace it in `design/` and run `python tools/build_assets.p
 * **Bug fixed:** the dark overlay behind every pop-up had a click handler that returned `false` when you clicked inside the pop-up; the browser treats that as "cancel the click", so the Save button of *Edit phone* and *New repair* never submitted and the "Repaired phone" checkbox could not be ticked. Handlers must not return values.
 * Regression tests: `tools/check_contract.py` rejects that pattern and checks every CSS class used by the app exists; `tools/smoke_test.js` clicks inside a pop-up and replays an edit.
 * New UI: simple dark dashboard (greeting, animated donut, 7-day sales bars, stat tiles), same functions. Accent colour picker in the top bar (default blue).
+
+## v12 — Stock filters
+* **Filters** button on Stock and Sold phones: all filters (type, model, dates) are inside it; the number on the button = filters in use; *Clear filters* resets them.
+* **Model filter** (Stock): the list is built from the phone names in stock with their count, e.g. `Honor X7d (3)`. New names appear by themselves.
+* Model names are saved tidy (no extra spaces); upper/lower case is ignored when filtering.
+* Database: run `database/migrations/008_stock_models.sql` (optional: makes the model list faster; it also removes extra spaces in existing model names).
+* `index.html` now uses `?v=13`. `/health` shows `"version": "v11"`.
+
+
+## v13 — Sajalni fixed and simpler, page numbers
+* **Sajalni has 3 statuses only:** À vérifier, Autorisé, Non autorisé ("Bloqué" is now shown and saved as "Non autorisé"; "Enregistré temporairement" counts as "À vérifier").
+* **One source of truth:** the phone's Sajalni status. Changing it anywhere (Edit phone, Sajalni page, sold phones) updates the Sajalni page, Stock, the dashboard and the bell at once, and adds a line in the phone's Sajalni history.
+* **Sajalni page:** the 3 cards are clickable and show their phones as a list (+ "Tous les téléphones"); each row has Vérifier, ✓ Autorisé, ✗ Non autorisé, ↺ À vérifier and History.
+* **Bell:** "Non autorisés en stock" and "Parallèles à vérifier"; it refreshes right after every change.
+* **Every list** (Stock, Vendus, Sajalni, Réparations): page numbers `‹ 1 2 3 4 5 … 11 ›` and **Par page** 10 / 20 / 30 / 40 / 50 / 100 (default 20, remembered).
+* No database migration needed. `index.html` uses `?v=14`; `/health` shows `"version": "v12"`.
+
+## v14 — New clean design + filters everywhere
+* **Design:** flat white cards on a light grey background (inspired by modern finance dashboards), thin borders, soft shadows, one accent colour; the **Revenue** card is filled with the accent. No more glass, blur or moving light (`glass.js` is no longer loaded and can be deleted). Font: Onest. Light mode is the default on new devices; dark mode uses the same clean style (account menu → theme). Default accent: orange.
+* **Filters on every list** (button *Filtres*): Stock = type, model, supplier, Sajalni, purchase date · Vendus = type, model, seller, sale date · Sajalni = type, model, supplier · Réparations = received date. Names come from the database with their counts.
+* **Dashboard period:** Aujourd'hui / 7 jours / 30 jours / Ce mois / Cette année for revenue, margin, phones sold and the chart (the chart now counts every sale, not only the last 50).
+* New routes: `/devices/values`, `/sales/sellers`, `/dashboard/period`. No database migration. `index.html` uses `?v=15`; `/health` shows `"version": "v13"`.
+
+## v15 — Simpler dashboard
+* 4 numbers (Chiffre d'affaires, Marge, Téléphones vendus, En stock + value), one sales chart, an **À faire** list (Sajalni à vérifier, non autorisés, réparations prêtes, garanties qui finissent) and the 5 latest sales. Each to-do line opens the right page already filtered. On phones, *À faire* comes before the chart.
+* Frontend only: no backend or database change. `index.html` uses `?v=16`.
+
+## v16 — Invoice (BL- FACTURE) instead of the warranty paper
+* The receipt button on *Téléphones vendus* now prints a **BL- FACTURE T001, T002…** (A4) in the style of the shop's invoices: shop details, client, phone (model, colour, RAM/ROM, IMEI 1/2, S/N), warranty dates (phone 1 year, battery 3 months), HT / TVA 19% / timbre fiscal 1,000 / Total TTC, amount in words, QR code, stamp & signature box.
+* The **T series** keeps app invoices apart from the handwritten **D** series. Numbers are given by the database (one per sale, never twice). Existing sales are numbered in date order.
+* The sale price is treated as the **TTC** unit price (HT = TTC ÷ 1.19); the timbre fiscal is added on top, as on the reference invoice. Shop details, TVA and timbre are at the top of the invoice code in `app.js` (`SHOP`, `TVA`, `TIMBRE`).
+* Database: run `database/migrations/009_invoice_numbers.sql` (required; without it the invoice has no number and the app shows the red banner). `index.html` uses `?v=17`; `/health` shows `"version": "v14"`.
+
+## v17 — Facturation (factures + devis) and the invoice total fix
+* **Fix:** prices are TTC (TVA 19% included): HT = TTC ÷ 1.19 (479 → HT 402,521, TVA 76,479) and **Total TTC = the price**. The timbre fiscal (1,000) is only added when *"Ajouter le timbre fiscal"* is ticked.
+* **New page Facturation** (menu *Ventes*): tabs *Factures* / *Devis*, search, date filter, page numbers. *Nouvelle facture* / *Nouveau devis*: client (name, phone, MF, address), date, products (any product, quantity, price TTC — names already used are suggested with their price), conditions/notes, live totals → **Générer** creates the number, builds the PDF, saves it and opens it (downloads it on phones).
+* Numbers: factures **T001…** (same series as phone sales, never twice), devis **DV001…**. A devis can be duplicated or **transformed into a facture**; factures cannot be deleted (continuous numbering), devis can.
+* **Sold phones → receipt button**: opens the invoice form already filled with the phone (IMEI, S/N, warranty dates, QR). Once generated, the same button opens that invoice.
+* PDFs are written directly by the browser (standard Helvetica, vector lines, deflate compression): **about 2 KB per document**, stored in the `documents` table (`pdf` column) with the document's data.
+* Database: run `009_invoice_numbers.sql` (if not done) then **`010_documents.sql`**. New routes: `/documents`. `index.html` uses `?v=18`; `/health` shows `"version": "v15"`.
+
+## v18 — Add phone default + new Outils page
+* **Add phone:** a *Tunisien* phone gets the Sajalni status **Autorisé** by default (it can still be changed); switching to *Parallèle* puts it back to *À vérifier*. Editing a phone never changes its saved status.
+* **Outils:** the exports (CSV / PDF) are on top; below, 5 cards with their count — *Parallèles jamais vérifiés*, *Vérifications anciennes (30 j+)* (last Sajalni check older than 30 days), *Stock lent (30 jours et plus)*, *Liste de réparation*, *Défectueux*. One tap on a card shows its list with the same list system as the other pages (search, page numbers, rows per page) and the same row buttons (Sajalni check / Autorisé / Non autorisé, view, edit, history, status, delete). Lists refresh after every change made from there.
+* No database change. `index.html` uses `?v=19`.
+
+## v19 — Security, backups, returns, customers, cash, suppliers, instalments, monthly report, activity
+* **Security:** on Render set `ALLOWED_EMAILS=nidhalgsm2025@gmail.com` → any other account gets "not allowed" (403). In Supabase: Authentication → Sign In / Providers → turn off "Allow new users to sign up".
+* **Sauvegardes** (left menu + account menu): one click = all data in one compressed file (`.json.gz`, a few KB), then shared to WhatsApp +216 98 151 001 (phone: share sheet; computer: download + WhatsApp opens). The dashboard reminds you after 7 days.
+* **Returns:** sold phones → ↺ *Annuler la vente*: reason + where the phone goes (stock / repair / defective). The sale no longer counts (revenue, margin, warranty) and the cash register shows the refund that day. If the sale had an invoice, a credit note **AVOIR AV001…** is made (Facturation → Avoirs).
+* **Sales without a price:** *Ajouter le prix* in the list, ✎ to correct price/client, filter *Seulement les ventes sans prix*, dashboard to-do line.
+* **Clients:** customer file (name, phone, address, MF, notes) with history (phones, invoices/quotes, repairs, facilités); filled automatically by invoices; suggested while typing on Vendre, invoices and facilités.
+* **Caisse:** 7 days / this month / this year / custom dates → per day: sales, repairs (delivered), instalment payments, refunds, total; PDF.
+* **Fournisseurs:** per supplier: phones bought + value, in stock / sold, margin, payments, still owed; record payments.
+* **Facilités:** cards (in progress / late / closed / to collect), list with progress, next due date, days late; payments (deposit = first payment), schedule, WhatsApp reminder; created from *Vendre* ("Vendre en facilité") or *Nouvelle facilité*.
+* **Outils → Rapport mensuel (PDF):** month vs previous month, top models, stock today.
+* **Activité** (account menu): who did what and when, by type.
+* Database: run **`011_customers_cash_suppliers_instalments.sql`** (after 009 and 010). `index.html` uses `?v=20`; `/health` shows `"version": "v16"`.

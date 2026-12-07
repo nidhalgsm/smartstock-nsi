@@ -11,6 +11,7 @@ const ICONS = {
   pencil: `<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>`,
   trash: `<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>`,
   clock: `<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>`,
+  filter: `<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>`,
   sliders: `<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>`,
   undo: `<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>`,
   camera: `<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>`,
@@ -51,6 +52,11 @@ const ICONS = {
   eye_off: `<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>`,
   wallet: `<path d="M4 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h2"/>`,
   trend: `<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>`,
+  users: `<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>`,
+  truck: `<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>`,
+  calendar: `<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>`,
+  database: `<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>`,
+  activity: `<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>`,
   stack: `<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>`,
   logo: `<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3M9.5 9.5l2 2 3.5-4"/>`,
   contrast: `<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>`
@@ -62,10 +68,11 @@ if (typeof Element !== "undefined") { const d = Object.getOwnPropertyDescriptor(
 const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const fmt = n => n == null ? "—" : Number(n).toFixed(3) + " TND", fdate = s => s ? new Date(s).toLocaleString("fr-FR", { timeZone: "Africa/Tunis" }) : "—";
-const SAJ = { autorise: "Autorisé", non_autorise: "Non autorisé", bloque: "Bloqué" }, RES = { ...SAJ, enregistre_temporairement: "Enregistré temporairement", a_verifier: "À vérifier", erreur: "Erreur de vérification" };
+const SAJ = { autorise: "Autorisé", non_autorise: "Non autorisé" }, RES = { ...SAJ, bloque: "Non autorisé", enregistre_temporairement: "À vérifier", a_verifier: "À vérifier", erreur: "Erreur de vérification" };
+const sj = s => s === "bloque" ? "non_autorise" : s === "enregistre_temporairement" ? "a_verifier" : s;   // only 3 Sajalni statuses: À vérifier, Autorisé, Non autorisé
 const ICON = { autorise: "{{check_circle}}", non_autorise: "{{alert}}", bloque: "{{ban}}", enregistre_temporairement: "{{hourglass}}", a_verifier: "{{search}}", erreur: "{{alert_circle}}" }, CAT = { tunisien: "Tunisien", parallele: "Parallèle" };
 const COLORS = "Black,White,Silver,Gray,Space Gray,Graphite,Gold,Rose Gold,Champagne,Blue,Navy Blue,Sky Blue,Ice Blue,Midnight,Starlight,Green,Mint,Olive,Forest Green,Red,Crimson,Burgundy,Pink,Purple,Deep Purple,Lavender,Violet,Yellow,Orange,Coral,Bronze,Copper,Brown,Beige,Cream,Titanium,Natural Titanium,Desert Titanium,Blue Titanium,Teal,Turquoise,Cyan,Magenta,Lime,Aurora,Cosmic Orange,Phantom Black,Iceberg Blue".split(",");
-const badge = s => s ? `<span class="b b-${s}">${ICON[s]} ${RES[s]}</span>` : "<small>—</small>";
+const badge = s => (s = sj(s)) ? `<span class="b b-${s}">${ICON[s]} ${RES[s]}</span>` : "<small>—</small>";
 const specs = x => [x.ram && x.ram + " GB RAM", x.rom && x.rom + " GB"].filter(Boolean).join(" · ") || "—";
 // the phone colour is shown as a round swatch (hex code or colour name), never as text
 const CN = { black: "#0A0A0C", white: "#F7F7F5", silver: "#C7CBD1", gray: "#8A8F98", grey: "#8A8F98", "space gray": "#4A4A4F", graphite: "#3A3A3C", gold: "#D6B25E", "rose gold": "#E8B7A6", champagne: "#F0E2C4", blue: "#2F6FED", "navy blue": "#1F3A5F", "sky blue": "#8FD0F0", "ice blue": "#CFE8F3", midnight: "#1B2735", starlight: "#F5F1E8", green: "#2ECC71", mint: "#98E8C1", olive: "#808000", "forest green": "#228B22", red: "#E03A3A", crimson: "#DC143C", burgundy: "#800020", pink: "#FF6F91", purple: "#800080", "deep purple": "#3F1D63", lavender: "#E6E6FA", violet: "#8F00FF", yellow: "#F5D33B", orange: "#FF8C1A", coral: "#FF7F50", bronze: "#CD7F32", copper: "#B87333", brown: "#8B4513", beige: "#F5F5DC", cream: "#FFFDD0", titanium: "#8E8E93", "natural titanium": "#C3C7CB", "desert titanium": "#A78B6D", "blue titanium": "#3B4A63", teal: "#008080", turquoise: "#40E0D0", cyan: "#00FFFF", magenta: "#FF00FF", lime: "#A6D609", aurora: "#7FD8C4", "cosmic orange": "#FF6B35", "phantom black": "#101014", "iceberg blue": "#A9C8DE" };
@@ -106,8 +113,8 @@ async function apiRaw(path, opts = {}) {
   return j;
 }
 function toggleTheme() { const t = document.documentElement.dataset.theme === "light" ? "dark" : "light"; document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch {} syncThemeColor(); }
-function syncThemeColor() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = document.documentElement.dataset.theme === "light" ? "#E6E9F4" : "#06070C"; }
-document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; syncThemeColor();
+function syncThemeColor() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = document.documentElement.dataset.theme === "light" ? "#F1F2F4" : "#0D0F12"; }
+document.documentElement.dataset.theme = localStorage.getItem("theme") || "light"; syncThemeColor();
 
 // ---------- camera barcode scan (BarcodeDetector, ZXing fallback) + USB scanner support ----------
 let stream, scanning = false, zx = null;
@@ -155,7 +162,11 @@ async function doLogin(e) { e.preventDefault(); const b = $("lb"), em = $("em").
     if (error) err(/fetch|network/i.test(error.message) ? "Cannot reach the server. Check config.js" : "Wrong email or password"); } catch (x) { err("Cannot reach the server. Check config.js"); } }
 
 // ---------- shell ----------
-const NAV = [["dash", "{{dash}}", "Dashboard", "Overview"], ["stock", "{{box}}", "Stock", "Inventory"], ["add", "{{plus}}", "Add phone", "Inventory"], ["sell", "{{banknote}}", "Sell", "Sales"], ["sold", "{{receipt}}", "Sold phones", "Sales"], ["warranty", "{{award}}", "Warranty", "Sales"], ["tasjil", "{{shield}}", "Tasjil Sajalni", "Verification"], ["repairs", "{{wrench}}", "Repairs", "Workshop"], ["tools", "{{toolbox}}", "Tools", "Workshop"]];
+const NAV = [["dash", "{{dash}}", "Dashboard", "Overview"], ["stock", "{{box}}", "Stock", "Inventory"], ["add", "{{plus}}", "Add phone", "Inventory"], ["suppliers", "{{truck}}", "Suppliers", "Inventory"],
+  ["sell", "{{banknote}}", "Sell", "Sales"], ["sold", "{{receipt}}", "Sold phones", "Sales"], ["billing", "{{printer}}", "Billing", "Sales"], ["customers", "{{users}}", "Customers", "Sales"], ["warranty", "{{award}}", "Warranty", "Sales"],
+  ["cash", "{{wallet}}", "Cash register", "Finance"], ["instalments", "{{calendar}}", "Instalments", "Finance"],
+  ["tasjil", "{{shield}}", "Tasjil Sajalni", "Verification"], ["repairs", "{{wrench}}", "Repairs", "Workshop"], ["tools", "{{toolbox}}", "Tools", "Workshop"],
+  ["backups", "{{database}}", "Backups", "Data"], ["activity", "{{activity}}", "Activity", "Settings", true]];
 const crumb = n => `SmartStock {{chev_right}} <span>${n[3]}</span>`;
 const go = (p, a = null) => { page = p; arg = a; if (!document.querySelector(".side") || !$("v")) return shell(); const n = NAV.find(n => n[0] === p);
   document.querySelectorAll(".nav button").forEach(b => { const on = b.dataset.k === p; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
@@ -163,7 +174,7 @@ const go = (p, a = null) => { page = p; arg = a; if (!document.querySelector(".s
 let MINI = localStorage.getItem("side_mini") === "1";
 const meName = () => { const em = (session && session.user && session.user.email) || ""; return { em, nm: em.split("@")[0] || "User" }; };
 function shell() { const { em, nm } = meName(), n = NAV.find(n => n[0] === page); let sec = "";
-  const nav = NAV.map(([k, e, l, s]) => (s !== sec ? (sec = s, `<p class="nav-sec">${s}</p>`) : "") + `<button class="${k === page ? "on" : ""}" ${k === page ? 'aria-current="page"' : ""} data-k="${k}" title="${l}" onclick="go('${k}')">${e}<em>${l}</em></button>`).join("");
+  const nav = NAV.filter(n => !n[4]).map(([k, e, l, s]) => (s !== sec ? (sec = s, `<p class="nav-sec">${s}</p>`) : "") + `<button class="${k === page ? "on" : ""}" ${k === page ? 'aria-current="page"' : ""} data-k="${k}" title="${l}" onclick="go('${k}')">${e}<em>${l}</em></button>`).join("");
   $("app").innerHTML = `<div class="app ${MINI ? "mini" : ""}" id="shell"><aside class="side glass" aria-label="Main navigation"><div class="brand"><span class="mk">{{logo}}</span><div class="brand-t"><b>SmartStock</b><small>NSI · Tunis</small></div><button class="ico collapse" aria-label="Collapse sidebar" title="Collapse sidebar" onclick="toggleSide()">{{chev_left}}</button></div>
   <nav class="nav"><span class="nav-ind" id="navInd"></span>${nav}</nav>
   <div class="side-foot"><button class="me" onclick="profileMenu(this)" aria-label="Account menu" aria-haspopup="menu"><span class="av">${esc(nm.slice(0, 2))}</span><span class="me-t"><b>${esc(nm)}</b><small>${esc(em)}</small></span>{{chev_ud}}</button></div></aside>
@@ -194,6 +205,7 @@ function menuHtml() { const { em, nm } = meName(), dark = document.documentEleme
   <button class="mi" role="menuitem" onclick="toggleTheme();menuRefresh()">{{${dark ? "moon" : "sun"}}}<span>Theme</span><small>${dark ? "Dark" : "Light"}</small></button>
   <button class="mi" role="menuitemcheckbox" aria-checked="${LITE}" onclick="toggleLite();menuRefresh()">{{zap}}<span>Lite mode (faster)</span><i class="sw ${LITE ? "on" : ""}"></i></button>
   <label class="mi">{{palette}}<span>Accent colour</span><input type="color" id="acc" value="${ACC}" oninput="setAccent(this.value)" aria-label="Accent colour"></label>
+  <hr><button class="mi" role="menuitem" onclick="closeMenu(true);go('activity')">{{activity}}<span>Activity</span></button><button class="mi" role="menuitem" onclick="closeMenu(true);go('backups')">{{database}}<span>Backups</span></button>
   <hr><button class="mi danger" role="menuitem" onclick="closeMenu(true);sb.auth.signOut()">{{logout}}<span>Sign out</span></button>`; }
 function profileMenu(b) { if (closeMenu()) return; MB = b; const r = b.getBoundingClientRect(), m = document.createElement("div"), mw = 280; m.className = "menu"; m.id = "menu"; m.setAttribute("role", "menu"); m.innerHTML = menuHtml();
   let left = r.left + mw > innerWidth - 12 ? r.right - mw : r.left; m.style.left = Math.max(12, left) + "px";
@@ -209,57 +221,112 @@ function countUp() { document.querySelectorAll("[data-n]").forEach(el => { const
 const smooth = P => P.map((p, i) => { if (!i) return `M${p[0]},${p[1]}`; const p0 = P[i - 2] || P[i - 1], p1 = P[i - 1], p3 = P[i + 1] || p, f = v => v.toFixed(2);
   return `C${f(p1[0] + (p[0] - p0[0]) / 6)},${f(p1[1] + (p[1] - p0[1]) / 6)} ${f(p[0] - (p3[0] - p1[0]) / 6)},${f(p[1] - (p3[1] - p1[1]) / 6)} ${f(p[0])},${f(p[1])}`; }).join(" ");
 const money = n => Number(n || 0).toLocaleString("fr-FR", { maximumFractionDigits: 0 });
-async function dash() { $("v").innerHTML = `<div class="kpis">${'<div class="card sk h1"></div>'.repeat(5)}</div><div class="grid"><div class="card sk h2 s8"></div><div class="card sk h2 s4"></div></div>`;
-  try { const [s, sl] = await Promise.all([api("/dashboard/summary"), api("/sales?page_size=50")]), name = (session.user.email || "").split("@")[0], h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-    const tot = (s.tunisien + s.parallele) || 1, C = 2 * Math.PI * 54, a = C * s.tunisien / tot, b = C * s.parallele / tot, key = d => new Date(d).toLocaleDateString("fr-FR", { timeZone: "Africa/Tunis" });
-    const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return { k: key(d), l: d.toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { weekday: "short" }), v: 0 }; });
-    sl.items.forEach(x => { const z = x.sale || {}, d = days.find(q => q.k === key(z.sale_date)); if (d) d.v += +z.sale_price || 0; });
-    const mx = Math.max(1, ...days.map(d => d.v)), wk = days.reduce((t, d) => t + d.v, 0), P = days.map((d, i) => [i * 100 / 6, 88 - d.v / mx * 74]), line = smooth(P), sline = smooth(days.map((d, i) => [i * 100 / 6, 27 - d.v / mx * 22]));
-    const rate = s.revenue_tnd ? Math.round(s.gross_margin_tnd / s.revenue_tnd * 100) : null, grad = id => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac);stop-opacity:.34"/><stop offset="1" style="stop-color:var(--ac);stop-opacity:0"/></linearGradient></defs>`;
-    const kpi = (n_, tone, l, n, u, sub, extra = "") => `<div class="card kpi lift"><div class="k-h"><span>${l}</span><span class="k-ic ${tone}">{{${n_}}}</span></div><div class="k-v"><span data-n="${n}">0</span>${u ? `<em>${u}</em>` : ""}</div><div class="k-s">${sub}</div>${extra}</div>`;
-    $("v").innerHTML = `<div class="hello"><div><h2>${hi}, ${esc(name)}</h2><small>Here is what is happening in your shop</small></div><div class="acts"><button class="pill g" onclick="go('sell')">{{banknote}} Sell</button><button class="pill" onclick="go('add')">{{plus}} Add phone</button></div></div>
-    <div class="kpis">${kpi("box", "", "In stock", s.in_stock, "", `<b>Tunisien</b> ${s.tunisien} · <b>Parallèle</b> ${s.parallele}`, `<div class="split"><i style="width:${s.tunisien / tot * 100}%;background:var(--info)"></i><i style="width:${s.parallele / tot * 100}%;background:var(--warn)"></i></div>`)}
-    ${kpi("wallet", "info", "Stock value", s.stock_value_tnd, "TND", "At purchase price")}
-    ${kpi("trend", "ok", "Revenue", s.revenue_tnd, "TND", `Last 7 days <b>${money(wk)} TND</b>`, `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">${grad("sg")}<path class="a" d="${sline} L100,30 L0,30 Z"/><path class="l" d="${sline}" vector-effect="non-scaling-stroke"/></svg>`)}
-    ${kpi("stack", "", "Margin", s.gross_margin_tnd, "TND", rate == null ? "—" : `<b>${rate}%</b> of revenue`)}
-    ${kpi("receipt", "warn", "Phones sold", s.sold, "", "Recorded sales")}</div>
-    <div class="grid"><div class="card s8"><div class="chart-h"><div><h3>Sales, last 7 days</h3><div class="big">${money(wk)} <em>TND</em></div></div><button class="lnk" onclick="go('sold')">Sold phones {{arrow_right}}</button></div>
-      <div class="chart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${grad("cg")}${[14, 51, 88].map(y => `<line class="gl" x1="0" x2="100" y1="${y}" y2="${y}" vector-effect="non-scaling-stroke"/>`).join("")}<path class="ar" d="${line} L100,100 L0,100 Z"/><path class="ln" d="${line}" vector-effect="non-scaling-stroke"/></svg>
-      ${days.map((d, i) => `<button class="dot ${i === 0 ? "l" : i === 6 ? "r" : ""}" style="left:${P[i][0]}%;top:${P[i][1]}%;--i:${i}" data-t="${esc(d.l)}&#10;${fmt(d.v)}" aria-label="${esc(d.l)}: ${fmt(d.v)}"></button>`).join("")}</div>
-      <div class="chart-x">${days.map(d => `<span>${esc(d.l)}</span>`).join("")}</div></div>
-    <div class="card s4"><div class="card-h"><h3>Stock</h3><button class="lnk" onclick="go('stock')">View all {{arrow_right}}</button></div><div class="dn"><svg viewBox="0 0 140 140"><circle class="trk" cx="70" cy="70" r="54"/><circle class="arc" cx="70" cy="70" r="54" stroke-dasharray="${a} ${C - a}" style="stroke:var(--info)"/><circle class="arc" cx="70" cy="70" r="54" stroke-dasharray="${b} ${C - b}" stroke-dashoffset="${-a}" style="stroke:var(--warn)"/></svg><div class="dc"><b data-n="${s.in_stock}">0</b><small>in stock</small></div></div>
-      <div class="leg"><span><i style="background:var(--info)"></i>Tunisien<b>${s.tunisien}</b></span><span><i style="background:var(--warn)"></i>Parallèle<b>${s.parallele}</b></span></div></div>
-    <div class="card s8"><div class="card-h"><h3>Latest sales</h3><button class="lnk" onclick="go('sold')">View all {{arrow_right}}</button></div><div class="scroll"><table class="tbl flat"><tbody>${sl.items.slice(0, 5).map(d => { const z = d.sale || {}; return `<tr><td><div class="dev"><span class="d-ic">{{phone}}</span><div><b>${esc(d.model || "—")}</b><small>${esc(d.imei1 || d.serial_number || "")}${swatch(d.color)}</small></div></div></td><td class="hide-sm">${esc(z.client_name || "—")}<br><small>${fdate(z.sale_date)}</small></td><td style="text-align:right"><b class="pr">${fmt(z.sale_price)}</b></td></tr>`; }).join("") || `<tr><td><div class="empty">{{receipt}}<b>No sales yet</b><small>Sales you record will show here.</small></div></td></tr>`}</tbody></table></div></div>
-    <div class="card s4 saj"><div><div class="card-h"><h3>Sajalni</h3><span class="k-ic ${s.blocked_in_stock ? "bad" : "ok"}">{{${s.blocked_in_stock ? "ban" : "shield"}}}</span></div><div class="big" style="color:var(--${s.blocked_in_stock ? "bad" : "ok"})">${s.blocked_in_stock}</div><small>phones blocked in stock</small></div><button class="pill g" style="margin-top:18px" onclick="go('tasjil')">Review {{arrow_right}}</button></div></div>`;
+// ---------- dashboard period (filter): today, 7 days, 30 days, this month, this year ----------
+const PERIODS = [["today", "Today"], ["7d", "7 days"], ["30d", "30 days"], ["month", "This month"], ["year", "This year"]];
+let DP = (() => { try { const v = localStorage.getItem("dp"); return PERIODS.some(p => p[0] === v) ? v : "7d"; } catch { return "7d"; } })();
+const tnDay = d => d.toLocaleDateString("en-CA", { timeZone: "Africa/Tunis" });   // YYYY-MM-DD in Tunisia
+function periodRange(k) { const now = new Date(), t = tnDay(now), back = n => { const d = new Date(now); d.setDate(d.getDate() - n); return tnDay(d); };
+  return k === "today" ? [t, t] : k === "7d" ? [back(6), t] : k === "30d" ? [back(29), t] : k === "month" ? [t.slice(0, 8) + "01", t] : [t.slice(0, 5) + "01-01", t]; }
+function setPeriod(k) { DP = k; try { localStorage.setItem("dp", k); } catch {} dash(); }
+// points of the chart: one per day (up to 31 days) or one per month
+function periodSeries(pr, k) { const [a, b] = periodRange(k), out = []; pr = { ...pr, days: pr.days || {} };
+  if (k === "year") { for (let m = 1; m <= +b.slice(5, 7); m++) { const pre = `${b.slice(0, 4)}-${String(m).padStart(2, "0")}`; out.push({ l: new Date(+b.slice(0, 4), m - 1, 1).toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { month: "short" }), v: Object.entries(pr.days).filter(([d]) => d.startsWith(pre)).reduce((t, [, e]) => t + e.revenue, 0) }); } return out; }
+  for (let d = new Date(a + "T12:00:00"); tnDay(d) <= b; d.setDate(d.getDate() + 1)) { const key = tnDay(d); out.push({ l: k === "7d" || k === "today" ? d.toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { weekday: "short" }) : d.toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { day: "2-digit", month: "2-digit" }), v: (pr.days[key] || {}).revenue || 0 }); }
+  return out; }
+// dashboard: 4 numbers, one chart, a to-do list, the latest sales
+async function dash() { $("v").innerHTML = `<div class="kpis k4">${'<div class="card sk h1"></div>'.repeat(4)}</div><div class="grid"><div class="card sk h2 s8"></div><div class="card sk h2 s4"></div></div>`;
+  try { const [a0, b0] = periodRange(DP), [s, sl, pr, al, rc] = await Promise.all([api("/dashboard/summary"), api("/sales?page_size=5"), api(`/dashboard/period?date_from=${a0}&date_to=${b0}`), api("/alerts?days=30").catch(() => ({})), api("/repairs/counts").catch(() => ({}))]), [np, lb] = await Promise.all([api("/sales/missing-price").catch(() => ({})), api("/backup/last").catch(() => ({}))]);
+    const bkDays = lb.created_at ? Math.floor((Date.now() - new Date(lb.created_at)) / 864e5) : null;
+    const name = (session.user.email || "").split("@")[0], h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    const pl = tx((PERIODS.find(p => p[0] === DP) || [])[1]), tot = (s.tunisien + s.parallele) || 1, rate = pr.revenue_tnd ? Math.round(pr.gross_margin_tnd / pr.revenue_tnd * 100) : null;
+    let days = periodSeries(pr, DP); if (days.length === 1) days = [{ ...days[0], l: "" }, days[0]];
+    const last = days.length - 1, xs = i => last ? i * 100 / last : 50, every = Math.ceil(days.length / 8), mx = Math.max(1, ...days.map(d => d.v)), P = days.map((d, i) => [xs(i), 90 - d.v / mx * 78]), line = smooth(P);
+    const num = (l, n, u, sub, cls = "") => `<div class="card kpi ${cls}"><span class="k-l">${l}</span><div class="k-v"><span data-n="${n}">0</span>${u ? `<em>${u}</em>` : ""}</div><div class="k-s">${sub}</div></div>`;
+    const todo = [["search", "To check on Sajalni", (al.to_check || []).length, "go('tasjil')", "L.tasjil.f='a_verifier';L.tasjil.page=1;"], ["ban", "Not authorised in stock", (al.blocked || []).length, "go('tasjil')", "L.tasjil.f='non_autorise';L.tasjil.page=1;"],
+      ["wrench", "Repairs ready", rc.ready || 0, "go('repairs')", "RP.status='ready';RP.page=1;"], ["award", "Warranties ending soon", (al.warranty || []).length, "go('warranty')", ""],
+      ["receipt", "Sales without a price", np.count || 0, "go('sold')", "L.sold.noprice=true;L.sold.page=1;"], ["database", bkDays == null ? "No backup yet" : `Last backup ${bkDays} days ago`, bkDays == null || bkDays > 7 ? "!" : 0, "go('backups')", ""]];
+    $("v").innerHTML = `<div class="dash-h"><div><h2>${hi}, ${esc(name)}</h2><small>${new Date().toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}</small></div>
+      <div class="period" role="group" aria-label="Period">${PERIODS.map(([k, l]) => `<button type="button" class="${k === DP ? "on" : ""}" aria-pressed="${k === DP}" onclick="setPeriod('${k}')">${l}</button>`).join("")}</div></div>
+    <div class="kpis k4">${num("Revenue", pr.revenue_tnd, "TND", pl, "hero")}${num("Margin", pr.gross_margin_tnd, "TND", rate == null ? pl : `${rate}% ${tx("of revenue")} · ${pl}`)}${num("Phones sold", pr.count, "", pl)}
+      ${num("In stock", s.in_stock, "", `${tx("Value")} ${money(s.stock_value_tnd)} TND`, "stk")}</div>
+    <div class="grid"><div class="card s8"><div class="card-h"><h3>Sales</h3><small>${pl}</small></div>
+      <div class="chart c2"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--ac);stop-opacity:0"/></linearGradient></defs>${[12, 51, 90].map(y => `<line class="gl" x1="0" x2="100" y1="${y}" y2="${y}" vector-effect="non-scaling-stroke"/>`).join("")}<path class="ar" d="${line} L100,100 L0,100 Z"/><path class="ln" d="${line}" vector-effect="non-scaling-stroke"/></svg>
+      ${days.length > 12 ? "" : days.map((d, i) => `<button class="dot ${i === 0 ? "l" : i === last ? "r" : ""}" style="left:${P[i][0]}%;top:${P[i][1]}%;--i:${i}" data-t="${esc(d.l)}&#10;${fmt(d.v)}" aria-label="${esc(d.l)}: ${fmt(d.v)}"></button>`).join("")}</div>
+      <div class="chart-x">${days.map((d, i) => `<span>${i % every && i !== last ? "" : esc(d.l)}</span>`).join("")}</div></div>
+    <div class="card s4 todo-card"><div class="card-h"><h3>To do</h3></div><div class="todo">${todo.map(([n, t, c, act, pre]) => `<button type="button" class="td ${c ? "hot" : ""}" onclick="${pre}${act}"><i class="td-ic">{{${n}}}</i><span>${t}</span><b>${c}</b></button>`).join("")}</div>
+      <div class="stk-split"><div class="split"><i style="width:${s.tunisien / tot * 100}%;background:var(--info)"></i><i style="width:${s.parallele / tot * 100}%;background:var(--warn)"></i></div><small><b>Tunisien</b> ${s.tunisien} · <b>Parallèle</b> ${s.parallele}</small></div></div>
+    <div class="card s12"><div class="card-h"><h3>Latest sales</h3><button class="lnk" onclick="go('sold')">View all {{arrow_right}}</button></div><div class="scroll"><table class="tbl flat"><tbody>${sl.items.slice(0, 5).map(d => { const z = d.sale || {}; return `<tr><td><b>${esc(d.model || "—")}</b><br><small>${esc(specs(d))}</small></td><td class="hide-sm"><code>${esc(d.imei1 || d.serial_number || "")}</code></td><td class="hide-sm">${esc(z.client_name || "—")}<br><small>${fdate(z.sale_date)}</small></td><td style="text-align:right"><b class="pr">${fmt(z.sale_price)}</b></td></tr>`; }).join("") || `<tr><td><div class="empty">{{receipt}}<b>No sales yet</b><small>Sales you record will show here.</small></div></td></tr>`}</tbody></table></div></div></div>`;
     countUp(); } catch (e) { toast(e.message); } }
-
 // ---------- lists (stock + sold) ----------
-const L = { stock: { page: 1, q: "", cat: "", from: "", to: "" }, sold: { page: 1, q: "", from: "", to: "" } }, ROWS = {};
-for (const k of ["stock", "sold"]) { try { Object.assign(L[k], JSON.parse(localStorage.getItem("L_" + k) || "{}")); } catch {} }  // saved filters
+const L = { stock: { page: 1, q: "", cat: "", model: "", supplier: "", saj: "", from: "", to: "" }, sold: { page: 1, q: "", cat: "", model: "", seller: "", from: "", to: "", noprice: false }, tasjil: { page: 1, q: "", f: "a_verifier", cat: "", model: "", supplier: "" } }, ROWS = {};
+for (const k of ["stock", "sold", "tasjil"]) { try { Object.assign(L[k], JSON.parse(localStorage.getItem("L_" + k) || "{}")); } catch {} }  // saved filters
+// ---------- filters: one "Filters" button opens a panel with every filter of the page ----------
+let FOPEN = false;
+// which filters each list has; the values live in L[kind] and are kept between visits
+const FSPEC = { stock: ["cat", "model", "supplier", "saj", "dates"], sold: ["cat", "model", "seller", "dates", "noprice"], tasjil: ["cat", "model", "supplier"], repairs: ["dates"] };
+const FKEYS = { noprice: ["noprice"], cat: ["cat"], model: ["model"], supplier: ["supplier"], seller: ["seller"], saj: ["saj"], dates: ["from", "to"] };
+const FSEL = { model: ["Model", "All models"], supplier: ["Supplier", "All suppliers"], seller: ["Seller", "All sellers"] };
+const DLABEL = { stock: "Purchase date", sold: "Sale date", repairs: "Received" };
+const FRELOAD = { stock: () => load("stock"), sold: () => load("sold"), tasjil: () => tjLoad(), repairs: () => loadRepairs() };
+const nFilters = kind => (FSPEC[kind] || []).flatMap(f => FKEYS[f]).filter(k => L[kind][k]).length;
+const fButton = kind => { const n = nFilters(kind); return `<button type="button" class="pill g fbtn${n ? " act" : ""}" id="fbtn" aria-expanded="${FOPEN}" aria-controls="fpanel" onclick="toggleFilters()">{{filter}}<span>Filters</span><b class="fcount" id="fcnt">${n || ""}</b></button>`; };
+const fPanel = kind => `<div class="fpanel" id="fpanel" ${FOPEN ? "" : "hidden"}>${fFields(kind)}</div>`;
+function fFields(kind) { const st = L[kind], n = nFilters(kind);
+  const types = [["", "All types"], ["tunisien", "Tunisien"], ["parallele", "Parallèle"]].concat(kind === "stock" ? [["repaired", "{{wrench}} Repaired"]] : []);
+  const part = {
+    cat: () => `<div class="fgrp wide"><span>Type</span><div class="seg">${types.map(([c, l]) => `<button type="button" class="pill ${(st.cat || "") === c ? "on" : "g"}" onclick="setF('${kind}','cat','${c}')">${l}</button>`).join("")}</div></div>`,
+    saj: () => `<div class="fgrp"><span>Sajalni</span><select aria-label="Sajalni" onchange="setF('${kind}','saj',this.value)">${[["", "All statuses"], ["a_verifier", "To check"], ["autorise", "Authorised"], ["non_autorise", "Not authorised"]].map(([k, l]) => `<option value="${k}" ${(st.saj || "") === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>`,
+    noprice: () => `<div class="fgrp"><span>Price</span><label class="chk"><input type="checkbox" ${st.noprice ? "checked" : ""} onchange="setF('${kind}','noprice',this.checked)"><span>Only sales without a price</span></label></div>`,
+    dates: () => `<div class="fgrp dgrp"><span>${DLABEL[kind]}</span><div class="fdates"><input type="date" aria-label="From date" title="From" value="${st.from || ""}" onchange="setF('${kind}','from',this.value)"><input type="date" aria-label="To date" title="To" value="${st.to || ""}" onchange="setF('${kind}','to',this.value)"></div></div>` };
+  for (const f of Object.keys(FSEL)) part[f] = () => `<div class="fgrp"><span>${FSEL[f][0]}</span><select id="f_${f}" aria-label="${FSEL[f][0]}" onchange="setF('${kind}','${f}',this.value)"><option value="">${FSEL[f][1]}</option>${st[f] ? `<option value="${esc(st[f])}" selected>${esc(st[f])}</option>` : ""}</select></div>`;
+  return FSPEC[kind].map(f => part[f]()).join("") + `<div class="fact"><button type="button" class="pill g" id="fclr" ${n ? "" : "disabled"} onclick="clearF('${kind}')">{{x}} Clear filters</button></div>`; }
+function toggleFilters() { FOPEN = !FOPEN; const p = $("fpanel"), b = $("fbtn"); if (p) p.hidden = !FOPEN; if (b) b.setAttribute("aria-expanded", FOPEN); }
+function setF(kind, k, v) { L[kind][k] = v; L[kind].page = 1; if (k === "cat") { const p = $("fpanel"); if (p) p.innerHTML = fFields(kind); } updF(kind); FRELOAD[kind](); }
+function clearF(kind) { for (const k of FSPEC[kind].flatMap(f => FKEYS[f])) L[kind][k] = ""; L[kind].page = 1; const p = $("fpanel"); if (p) p.innerHTML = fFields(kind); updF(kind); FRELOAD[kind](); }
+function updF(kind) { const n = nFilters(kind), b = $("fbtn"), c = $("fcnt"), x = $("fclr"); if (b) b.classList.toggle("act", !!n); if (c) c.textContent = n || ""; if (x) x.disabled = !n; }
+// lists of names (models, suppliers, sellers) come from the database with their count, so every new name shows up by itself
+async function fillOpts(kind) { const st = L[kind], cat = st.cat && st.cat !== "repaired" ? "&category=" + st.cat : "", status = kind === "sold" ? "sold" : "in_stock";
+  await Promise.all(FSPEC[kind].filter(f => FSEL[f]).map(async f => { try {
+    const r = await api(f === "seller" ? "/sales/sellers" : `/devices/values?field=${f}&status=${status}${cat}`), m = Array.isArray(r) ? r : [], sel = $("f_" + f); if (!sel) return;
+    const cur = (st[f] || "").toLowerCase(); let found = false;
+    const opts = m.map(x => { const on = cur !== "" && x.value.toLowerCase() === cur; if (on) found = true; return `<option value="${esc(x.value)}" ${on ? "selected" : ""}>${esc(x.value)} (${x.count})</option>`; });
+    if (st[f] && !found) opts.unshift(`<option value="${esc(st[f])}" selected>${esc(st[f])} (0)</option>`);   // chosen name has no phone left with these filters
+    sel.innerHTML = `<option value="">${FSEL[f][1]} (${m.length})</option>` + opts.join("");
+  } catch (e) { toast(e.message); } })); }
 function list(kind) { const st = L[kind], sold = kind === "sold";
   $("v").innerHTML = `<div class="card"><div class="bar"><div class="srch">{{search}}<input class="grow" aria-label="Search" placeholder="Search IMEI, S/N, model…" value="${esc(st.q)}" oninput="clearTimeout(window.tq);window.tq=setTimeout(()=>{L.${kind}.q=this.value;L.${kind}.page=1;load('${kind}')},250)"></div>
-  ${sold ? "" : '<div class="seg">' + [["", "All types"], ["tunisien", "Tunisien"], ["parallele", "Parallèle"], ["repaired", "{{wrench}} Repaired"]].map(([c, l]) => `<button class="pill ${st.cat === c ? "on" : "g"}" onclick="L.stock.cat='${c}';L.stock.page=1;list('stock')">${l}</button>`).join("") + '</div>'}
-  <input type="date" aria-label="From date" title="From" value="${st.from}" onchange="L.${kind}.from=this.value;L.${kind}.page=1;load('${kind}')"><input type="date" aria-label="To date" title="To" value="${st.to}" onchange="L.${kind}.to=this.value;L.${kind}.page=1;load('${kind}')">
-  ${sold ? "" : `<button class="pill" onclick="go('add')">{{plus}} Add phone</button>`}</div>
-  <div class="scroll"><table class="tbl"><thead><tr><th>Phone</th><th>IMEI / S/N</th><th>Type &amp; supplier</th><th>Sajalni</th><th>${sold ? "Sale" : "Price"}</th><th></th></tr></thead><tbody id="tb"><tr><td colspan="6">…</td></tr></tbody></table></div><div class="pager" id="pg"></div></div>`; load(kind); }
-async function load(kind) { const st = L[kind], sold = kind === "sold", p = new URLSearchParams({ page: st.page, page_size: 10 }); try { localStorage.setItem("L_" + kind, JSON.stringify(st)); } catch {}
+  ${fButton(kind)}${sold ? "" : `<button class="pill" onclick="go('add')">{{plus}} Add phone</button>`}</div>${fPanel(kind)}
+  <div class="scroll"><table class="tbl"><thead><tr><th>Phone</th><th>IMEI / S/N</th><th>Type &amp; supplier</th><th>Sajalni</th><th>${sold ? "Sale" : "Price"}</th><th></th></tr></thead><tbody id="tb"><tr><td colspan="6">…</td></tr></tbody></table></div><div class="pager" id="pg"></div></div>`;
+  load(kind); }
+// ---------- page numbers (‹ 1 2 3 … 11 ›) + phones per page, on every list ----------
+const PG = {}, SIZES = [10, 20, 30, 40, 50, 100];
+const psize = k => { try { const v = +localStorage.getItem("PS_" + k); return SIZES.includes(v) ? v : 20; } catch { return 20; } };
+const pageList = (cur, n) => n <= 7 ? [...Array(n)].map((_, i) => i + 1) : cur <= 4 ? [1, 2, 3, 4, 5, 0, n] : cur >= n - 3 ? [1, 0, n - 4, n - 3, n - 2, n - 1, n] : [1, 0, cur - 1, cur, cur + 1, 0, n];
+function pager(k, st, total, run) { PG[k] = { st, run }; const size = psize(k), pages = Math.max(1, Math.ceil(total / size)), cur = st.page, a = total ? (cur - 1) * size + 1 : 0, b = Math.min(total, cur * size);
+  const nb = (n, label, icon) => `<button type="button" class="pg" aria-label="${label}" title="${label}" ${n < 1 || n > pages ? "disabled" : ""} onclick="pgGo('${k}',${n})">${icon}</button>`;
+  return `<span class="pg-info">${a}–${b} / ${total}</span><nav class="pg-nums" aria-label="Pages">${nb(cur - 1, "Previous page", "{{chev_left}}")}${pageList(cur, pages).map(n => n ? `<button type="button" class="pg ${n === cur ? "on" : ""}" ${n === cur ? 'aria-current="page"' : ""} onclick="pgGo('${k}',${n})">${n}</button>` : '<span class="pg-gap">…</span>').join("")}${nb(cur + 1, "Next page", "{{chev_right}}")}</nav>
+  <label class="pg-size"><span>Per page</span><select aria-label="Phones per page" onchange="pgSize('${k}',this.value)">${SIZES.map(n => `<option value="${n}" ${n === size ? "selected" : ""}>${n}</option>`).join("")}</select></label>`; }
+function pgGo(k, n) { const p = PG[k]; if (!p) return; p.st.page = n; p.run(); const t = document.querySelector("#v .card"); if (t && t.getBoundingClientRect && t.getBoundingClientRect().top < 0) window.scrollTo({ top: 0, behavior: "smooth" }); }
+function pgSize(k, v) { try { localStorage.setItem("PS_" + k, v); } catch {} const p = PG[k]; if (!p) return; p.st.page = 1; p.run(); }
+async function load(kind) { if (page === "tools") return tlLoad(); const st = L[kind], sold = kind === "sold", size = psize(kind), p = new URLSearchParams({ page: st.page, page_size: size }); try { localStorage.setItem("L_" + kind, JSON.stringify(st)); } catch {}
   if (!sold) { p.set("status", "in_stock"); if (st.cat === "repaired") p.set("is_repair", "true"); else if (st.cat) p.set("category", st.cat); }
-  if (st.q) p.set("q", st.q); if (st.from) p.set("date_from", st.from); if (st.to) p.set("date_to", st.to);
-  try { const r = await api((sold ? "/sales?" : "/devices?") + p), pages = Math.max(1, Math.ceil(r.total / 10)); if (st.page > pages) { st.page = pages; return load(kind); }
-    ROWS[kind] = r.items; $("tb").innerHTML = r.items.map((x, i) => row(x, i, kind)).join("") || '<tr><td colspan="6"><div class="empty">{{box}}<b>Nothing here yet</b><small>Add a phone or change the filters.</small></div></td></tr>';
-    $("pg").innerHTML = `<button class="pill g" ${st.page <= 1 ? "disabled" : ""} onclick="L.${kind}.page--;load('${kind}')">{{arrow_left}}</button><span>Page ${st.page} / ${pages} · ${r.total}</span><button class="pill g" ${st.page >= pages ? "disabled" : ""} onclick="L.${kind}.page++;load('${kind}')">{{arrow_right}}</button>`;
+  fillOpts(kind);   // name lists + counts follow every change (add / edit / delete / sell)
+  if (sold && st.cat) p.set("category", st.cat); if (st.model) p.set("model", st.model); if (!sold && st.supplier) p.set("supplier", st.supplier); if (!sold && st.saj) p.set("sajalni", st.saj); if (sold && st.seller) p.set("seller", st.seller); if (sold && st.noprice) p.set("no_price", "true"); if (st.q) p.set("q", st.q); if (st.from) p.set("date_from", st.from); if (st.to) p.set("date_to", st.to);
+  try { const r = await api((sold ? "/sales?" : "/devices?") + p), pages = Math.max(1, Math.ceil(r.total / size)); if (st.page > pages) { st.page = pages; return load(kind); }
+    ROWS[kind] = r.items; $("tb").innerHTML = r.items.map((x, i) => row(x, i, kind)).join("") || (nFilters(kind) || st.q ? '<tr><td colspan="6"><div class="empty">{{search}}<b>No phone matches</b><small>Change or clear the filters.</small></div></td></tr>' : '<tr><td colspan="6"><div class="empty">{{box}}<b>Nothing here yet</b><small>Add a phone or change the filters.</small></div></td></tr>');
+    $("pg").innerHTML = pager(kind, st, r.total, () => load(kind));
   } catch (e) { toast(e.message); } }
 function row(x, i, kind) { const s = x.sale || {}, rep = !!x.is_repair, sold = kind === "sold";
-  const c1 = sold ? `<b>${esc(x.model || "—")}</b><br><small>${fdate(s.sale_date)}${s.client_name ? " · {{user}} " + esc(s.client_name) : ""}${swatch(x.color)}</small>` : `<b>${esc(x.model || "—")}</b><br><small>${rep && x.owner_name ? "{{user}} " + esc(x.owner_name) + " · " : ""}${esc(specs(x))}${swatch(x.color)}</small>`;
-  const c5 = sold ? `<b class="pr">${fmt(s.sale_price)}</b><br><small>Margin: ${s.sale_price != null && x.purchase_price != null ? fmt(s.sale_price - x.purchase_price) : "—"}</small>` : `<b class="pr">${fmt(x.expected_sale_price)}</b><br><small>Buy: ${fmt(x.purchase_price)}</small>`;
-  const acts = sold ? `<button class="pill w" title="Receipt" onclick="receipt(${i})">{{receipt}}</button><button class="ico" title="Edit Sajalni status" onclick="editSaj(${i})">{{shield}}</button><button class="ico" title="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Return / defective" onclick="statusForm('${x.id}')">{{undo}}</button>`
-    : `${`<button class="pill w" title="Sell" onclick="go('sell','${esc(x.imei1 || x.serial_number || "")}')">{{banknote}}</button>`}<button class="ico" title="View" onclick="readDev(${i})">{{eye}}</button><button class="ico" title="Edit" onclick="editDev(${i})">{{pencil}}</button><button class="ico" title="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Status" onclick="statusForm('${x.id}')">{{sliders}}</button><button class="ico danger" title="Delete" onclick="delDev(${i})">{{trash}}</button>`;
-  return `<tr><td>${c1}</td><td><code>${esc(x.imei1 || "—")}</code><br><small>S/N ${esc(x.serial_number || "—")}</small></td><td><b class="t-${x.category}">${CAT[x.category]}</b><br><small>${rep ? "{{wrench}} Repaired" : esc(x.supplier_name || "—")}</small></td><td>${rep ? "<small>—</small>" : badge(x.sajalni_status)}</td><td>${c5}</td><td><div class="acts">${acts}</div></td></tr>`; }
+  const c1 = sold ? `<b>${esc(x.model || "—")}</b><br><small>${fdate(s.sale_date)}${s.client_name ? " · {{user}} " + esc(s.client_name) : ""}${swatch(x.color)}</small>` : `<b>${esc(x.model || "—")}</b><br><small>${rep && x.owner_name ? "{{user}} " + esc(x.owner_name) + " · " : ""}${esc(specs(x))}${swatch(x.color)}</small>${x.days ? `<br><small class="tl-days">${x.days} days in stock</small>` : ""}${x.status && x.status !== "in_stock" && x.status_reason ? `<br><small>${esc(x.status_reason)}</small>` : ""}`;
+  const c5 = sold ? s.sale_price == null ? `<button class="pill w addp" onclick="editSale(${i})">{{plus}} Add the price</button>` : `<b class="pr">${fmt(s.sale_price)}</b><br><small>Margin: ${s.sale_price != null && x.purchase_price != null ? fmt(s.sale_price - x.purchase_price) : "—"}</small>` : `<b class="pr">${fmt(x.expected_sale_price)}</b><br><small>Buy: ${fmt(x.purchase_price)}</small>`;
+  const acts = sold ? `<button class="pill w" title="Invoice" onclick="receipt(${i})">{{receipt}}</button><button class="ico" title="Edit Sajalni status" onclick="editSaj(${i})">{{shield}}</button><button class="ico" title="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Edit the sale (price, client)" aria-label="Edit the sale" onclick="editSale(${i})">{{pencil}}</button><button class="ico danger" title="Cancel the sale (return)" aria-label="Cancel the sale" onclick="cancelSale(${i})">{{undo}}</button>`
+    : `${x.status && x.status !== "in_stock" ? "" : `<button class="pill w" title="Sell" onclick="go('sell','${esc(x.imei1 || x.serial_number || "")}')">{{banknote}}</button>`}<button class="ico" title="View" onclick="readDev(${i})">{{eye}}</button><button class="ico" title="Edit" onclick="editDev(${i})">{{pencil}}</button><button class="ico" title="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Status" onclick="statusForm('${x.id}')">{{sliders}}</button><button class="ico danger" title="Delete" onclick="delDev(${i})">{{trash}}</button>`;
+  return `<tr><td>${c1}</td><td><code>${esc(x.imei1 || "—")}</code><br><small>S/N ${esc(x.serial_number || "—")}</small></td><td><b class="t-${x.category}">${CAT[x.category]}</b><br><small>${rep ? "{{wrench}} Repaired" : esc(x.supplier_name || "—")}</small></td><td>${rep ? "<small>—</small>" : badge(x.sajalni_status || (x.category === "parallele" ? "a_verifier" : null))}</td><td>${c5}</td><td><div class="acts">${acts}</div></td></tr>`; }
 const readDev = i => { const x = ROWS.stock[i]; modal(`<h3>${esc(x.model || "—")}</h3><dl>${[["Owner", x.owner_name], ["Color", x.color], ["RAM / ROM", (x.ram || "—") + " / " + (x.rom || "—") + " GB"], ["IMEI 2", x.imei2], ["S/N", x.serial_number], ["Supplier", x.supplier_name], ["Purchase", fmt(x.purchase_price)], ["Expected", fmt(x.expected_sale_price)], ["Sajalni", SAJ[x.sajalni_status]], ["Notes", x.notes]].filter(([k, v]) => k !== "Owner" || v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v || "—")}</dd>`).join("")}</dl><button class="pill g" onclick="closeModal()">Close</button>`); };
 const editDev = i => { modal(`<h3>Edit phone</h3>${formHtml(ROWS.stock[i])}`); toggleRepair(); };
 async function delDev(i) { const x = ROWS.stock[i]; if (!await ask(`"${x.model || x.imei1 || "this phone"}" will be removed from your stock.`, { title: "Delete this phone?", ok: "Delete", danger: true })) return; try { await api("/devices/" + x.id, { method: "DELETE" }); load("stock"); } catch (e) { toast(e.message); } }
 // edit the Sajalni status of a SOLD phone (only this field)
-const editSaj = i => { const x = ROWS.sold[i]; modal(`<h3>{{shield}} ${esc(x.model || "—")}</h3><small>Sajalni status</small><select id="ss"><option value="">Not checked</option>${Object.entries(SAJ).map(([k, v]) => `<option value="${k}" ${x.sajalni_status === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="pill" onclick="saveSaj('${x.id}')">Save</button>`); };
+const editSaj = i => { const x = ROWS.sold[i]; modal(`<h3>{{shield}} ${esc(x.model || "—")}</h3><small>Sajalni status</small><select id="ss"><option value="">To check</option>${Object.entries(SAJ).map(([k, v]) => `<option value="${k}" ${sj(x.sajalni_status) === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="pill" onclick="saveSaj('${x.id}')">Save</button>`); };
 async function saveSaj(id) { try { await api(`/devices/${id}/sajalni`, { method: "PATCH", body: JSON.stringify({ sajalni_status: $("ss").value || null }) }); closeModal(); toast("Saved", true); load("sold"); } catch (e) { toast(e.message); } }
 
 // ---------- add / edit phone (with "Repaired phone" option) ----------
@@ -269,15 +336,17 @@ function formHtml(d = {}) { const rep = !!d.is_repair, v = k => esc(d[k] ?? ""),
   <label class="full chk"><input type="checkbox" id="is_repair" ${rep ? "checked" : ""} onchange="toggleRepair()"> Repaired phone (owner never collected it, it will be sold)</label>
   <div class="full" id="ownw" style="display:${rep ? "block" : "none"}"><input id="owner_name" placeholder="Owner name" value="${v("owner_name")}"></div>
   <small class="full mut" id="rh" style="display:none">IMEI 1, IMEI 2 and Serial Number are optional for repaired phones.</small>
-  <select class="full" id="category"><option value="tunisien">Smartphone Tunisien</option><option value="parallele" ${d.category === "parallele" ? "selected" : ""}>Smartphone Parallèle</option></select>
+  <select class="full" id="category" onchange="catChange()"><option value="tunisien">Smartphone Tunisien</option><option value="parallele" ${d.category === "parallele" ? "selected" : ""}>Smartphone Parallèle</option></select>
   ${fld("imei1", "IMEI 1 (15 digits)", 1)}${fld("imei2", "IMEI 2 (optional)", 1)}<div class="full">${fld("serial_number", "Serial Number", 1)}</div>${fld("model", "Model")}${fld("supplier_name", "Supplier")}
   <div class="row"><div><input id="color" list="colors" placeholder="Color (pick or type)" value="${v("color")}"><datalist id="colors">${COLORS.map(c => `<option value="${c}">`).join("")}</datalist></div><input type="color" title="Pick any color" onchange="$('color').value=this.value"></div>
   <div class="row eq"><select id="ram"><option value="">RAM</option>${opt([2, 3, 4, 6, 8, 12, 16], d.ram)}</select><select id="rom"><option value="">ROM</option>${opt([32, 64, 128, 256, 512], d.rom)}</select></div>
   <input id="purchase_price" type="number" step="0.001" placeholder="Purchase price TND" value="${v("purchase_price")}"><input id="expected_sale_price" type="number" step="0.001" placeholder="Expected sale TND" value="${v("expected_sale_price")}">
-  <select class="full" id="sajalni_status"><option value="">Sajalni status: not checked</option>${Object.entries(SAJ).map(([k, x]) => `<option value="${k}" ${d.sajalni_status === k ? "selected" : ""}>${x}</option>`).join("")}</select>
+  <select class="full" id="sajalni_status" ${d.id ? "" : 'data-auto="1"'} onchange="delete this.dataset.auto"><option value="">Sajalni: to check</option>${Object.entries(SAJ).map(([k, x]) => `<option value="${k}" ${(d.id ? sj(d.sajalni_status) : d.category === "parallele" ? "" : "autorise") === k ? "selected" : ""}>${x}</option>`).join("")}</select>
   <textarea class="full" id="notes" placeholder="Notes">${v("notes")}</textarea><button class="pill full">Save</button><div class="full" id="formerr"></div></form>`; }
 function toggleRepair() { const r = $("is_repair").checked; $("ownw").style.display = r ? "block" : "none"; $("rh").style.display = r ? "block" : "none";
-  for (const id of ["supplier_name", "sajalni_status"]) { $(id).disabled = r; if (r) $(id).value = ""; } }
+  for (const id of ["supplier_name", "sajalni_status"]) { $(id).disabled = r; if (r) $(id).value = ""; } if (!r) catChange(); }
+// new phone: a Tunisian phone is "Autorisé" by default (it can still be changed); switching to Parallèle puts it back to "À vérifier"
+function catChange() { const c = $("category"), s = $("sajalni_status"); if (!c || !s || s.disabled || !s.dataset.auto) return; s.value = c.value === "tunisien" ? "autorise" : ""; }
 function addPage() { $("v").innerHTML = `<div class="narrow-h"><h2>Add a phone</h2><small>Scan the barcode or type the IMEI, then fill in the details.</small></div><div class="card narrow">${formHtml()}</div>`; toggleRepair(); }
 async function saveForm(e, id) { e.preventDefault(); const g = k => $(k).value, n = k => g(k) === "" ? null : +g(k), rep = $("is_repair").checked,
   btn = e.target && e.target.querySelector ? e.target.querySelector("button:not([type=button])") : null, err = $("formerr");
@@ -287,7 +356,7 @@ async function saveForm(e, id) { e.preventDefault(); const g = k => $(k).value, 
   try { const r = await api(id ? "/devices/" + id : "/devices", { method: id ? "PATCH" : "POST", body: JSON.stringify(body) });
     const bad = id && r && r.id ? ["category", "imei1", "imei2", "serial_number", "model", "color", "ram", "rom", "purchase_price", "expected_sale_price", "notes"].concat(rep ? [] : ["supplier_name", "sajalni_status"]).filter(k => !sameVal(body[k], r[k])) : [];
     if (bad.length) throw new Error("The server answered OK but did not store: " + bad.join(", ") + ". Run the database migrations (see the red banner) and reload.");
-    toast("Saved", true); closeModal(); if (id) load("stock"); else { L.stock.cat = rep ? "repaired" : ""; go("stock"); } }
+    toast("Saved", true); closeModal(); if (id) load("stock"); else { Object.assign(L.stock, { cat: rep ? "repaired" : "", model: "" }); go("stock"); } }
   catch (er) { if (btn) { btn.disabled = false; btn.textContent = "Save"; } if (err) err.innerHTML = `<div class="msg">${esc(er.message)}</div>`; toast(er.message); } }  // the reason stays visible inside the form
 
 // ---------- sell + receipt ----------
@@ -297,11 +366,16 @@ function sellPage(pre) { $("v").innerHTML = `<div class="narrow-h"><h2>Sell a ph
 async function findDev() { try { cur = await api("/devices/lookup/" + encodeURIComponent($("code").value.trim()));
     if (cur.status === "repair") throw new Error("This phone is in the repair list, not for sale"); if (cur.status !== "in_stock") throw new Error("This phone is already sold");
     $("found").innerHTML = `<div class="found"><b>${esc(cur.model || "—")}</b> ${badge(cur.sajalni_status)}<br><small>${esc(specs(cur))} · IMEI ${esc(cur.imei1 || "—")}</small>
-    <input id="price" type="number" step="0.001" placeholder="Sale price TND" value="${cur.expected_sale_price ?? ""}"><input id="client" placeholder="Client name"><button class="pill" onclick="doSell()">Confirm sale</button></div>`;
+    <input id="price" type="number" step="0.001" placeholder="Sale price TND" value="${cur.expected_sale_price ?? ""}"><input id="client" placeholder="Client name"><button class="pill" onclick="doSell()">Confirm sale</button></div>`; sellExtras();
   } catch (e) { $("found").innerHTML = ""; toast(e.message); } }
 async function doSell() { const price = $("price").value;
-  if (["non_autorise", "bloque"].includes(cur.sajalni_status) && !await ask(`Sajalni status: ${SAJ[cur.sajalni_status]}.`, { title: "Sell anyway?", ok: "Sell anyway", danger: true })) return; if (!price && !await ask("No sale price was entered.", { title: "Sell anyway?", ok: "Sell anyway" })) return;
-  try { await api("/sales", { method: "POST", body: JSON.stringify({ device_id: cur.id, sale_price: price ? +price : null, client_name: $("client").value }) }); toast("Sale recorded", true);
+  if (["non_autorise", "bloque"].includes(cur.sajalni_status) && !await ask(`Sajalni status: ${RES[cur.sajalni_status]}.`, { title: "Sell anyway?", ok: "Sell anyway", danger: true })) return; if (!price && !await ask("No sale price was entered.", { title: "Sell anyway?", ok: "Sell anyway" })) return;
+  const fac = $("fac") && $("fac").checked, dep = +($("fac_dep") || {}).value || 0, n = parseInt(($("fac_n") || {}).value) || 0;
+  if (fac && (!(+price > 0) || !$("client").value.trim() || n < 1 || dep >= +price)) return toast("Instalments: enter the price, the client, the months, and a deposit smaller than the price");
+  try { const r = await api("/sales", { method: "POST", body: JSON.stringify({ device_id: cur.id, sale_price: price ? +price : null, client_name: $("client").value, customer_id: custId("client") }) });
+    if (fac) await api("/instalments", { method: "POST", body: JSON.stringify({ sale_id: r.sale_id, customer_id: custId("client"), client_name: $("client").value, client_phone: $("fac_tel").value || (CUST.client && CUST.client.picked || {}).phone || null,
+      description: [cur.model, cur.imei1 && "IMEI " + cur.imei1].filter(Boolean).join(" · ") || "Téléphone", total: +price, deposit: dep, months: n, first_due: $("fac_first").value || null }) });
+    toast(fac ? "Sale recorded on instalments" : "Sale recorded", true);
     sellPage(); const c = document.createElement("div"); c.className = "check"; c.innerHTML = "{{check}}"; document.body.appendChild(c); setTimeout(() => c.remove(), 1200); } catch (e) { toast(e.message); } }
 const NSI = (sz = 34) => `<div style="text-align:center;margin-bottom:12px"><div style="font:900 ${sz}px Montserrat,Arial;letter-spacing:8px;line-height:1">NSI</div><div style="font:600 12px Montserrat,Arial;letter-spacing:2px;margin-top:6px">NIDHAL SERVICES INFORMATIQUES</div></div>`;
 function printDoc(title, body, wait = 700) { const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
@@ -310,39 +384,485 @@ function printDoc(title, body, wait = 700) { const w = window.open("", "_blank")
 const addM = (d, m) => { const x = new Date(d); x.setMonth(x.getMonth() + m); return x; }, wdate = d => d.toLocaleDateString("fr-FR", { timeZone: "Africa/Tunis" });
 const qrImg = t => { if (typeof qrcode === "undefined") return ""; const q = qrcode(0, "M"); q.addData(t); q.make(); return q.createDataURL(4); };
 function warranty(s) { const sd = new Date(s.sale_date), end = addM(sd, 12), bat = addM(sd, 3), now = new Date(); return { end, bat, phoneOk: end > now, batOk: bat > now, dPhone: Math.ceil((end - now) / 864e5), dBat: Math.ceil((bat - now) / 864e5) }; }
-async function receipt(i) { try { await lib("QR code", QR_URL, () => typeof qrcode !== "undefined"); } catch {} const d = ROWS.sold[i], s = d.sale || {}, w = warranty(s), r = (k, v) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`,
-  qr = qrImg(`NSI|IMEI:${d.imei1 || ""}|SN:${d.serial_number || ""}|SOLD:${String(s.sale_date).slice(0, 10)}|PHONE-WARRANTY:${wdate(w.end)}|BATTERY-WARRANTY:${wdate(w.bat)}`);
-  printDoc("Receipt", `${NSI()}<h2 style="text-align:center;margin:0 0 4px">Receipt / Warranty</h2><p style="text-align:center">Date: ${fdate(s.sale_date)}</p>
-  <table>${r("Client", s.client_name)}${r("Model", d.model)}${r("Color", d.color)}${r("RAM / ROM", (d.ram || "—") + " / " + (d.rom || "—") + " GB")}${r("IMEI 1", d.imei1)}${r("IMEI 2", d.imei2)}${r("Serial Number", d.serial_number)}
-  ${r("Phone warranty (1 year)", "until " + wdate(w.end))}${r("Battery warranty (3 months)", "until " + wdate(w.bat))}<tr><th>Price</th><td>&nbsp;</td></tr></table>
-  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:36px"><p>Seller signature: <span class="l"></span><br><br>Customer signature: <span class="l"></span></p>${qr ? `<img src="${qr}" width="120" height="120" alt="QR">` : ""}</div>`, 1000); }
+// ---------- tiny PDF writer: standard Helvetica (not embedded), lines and boxes, deflate-compressed: a document weighs a few KB ----------
+const HW = [[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]];   // Helvetica / Helvetica-Bold widths (1/1000 em), Windows-1252 codes 32..255
+const W1252 = { "€": 128, "‚": 130, "„": 132, "…": 133, "‰": 137, "Š": 138, "‹": 139, "Œ": 140, "Ž": 142, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "™": 153, "š": 154, "›": 155, "œ": 156, "ž": 158, "Ÿ": 159 };
+const cp1252 = ch => { const c = ch.charCodeAt(0); return c >= 32 && c < 127 || c >= 160 && c <= 255 ? c : c === 0x202F || c === 0x2009 ? 32 : W1252[ch] || 63; };
+class Pdf {
+  constructor() { this.pages = [[]]; this.H = 841.89; }
+  get ops() { return this.pages[this.pages.length - 1]; }
+  addPage() { this.pages.push([]); }
+  pt(v) { return +(v * 72 / 25.4).toFixed(2); }   // millimetres -> points
+  width(s, size = 10, bold = false) { let w = 0; for (const ch of String(s)) w += HW[bold ? 1 : 0][cp1252(ch) - 32] || 556; return w * size / 1000 * 25.4 / 72; }
+  text(x, y, s, o = {}) { s = String(s ?? ""); if (!s) return; const size = o.size || 9.5, bold = !!o.bold, w = this.width(s, size, bold);
+    if (o.align === "right") x -= w; else if (o.align === "center") x -= w / 2;
+    const enc = [...s].map(ch => String.fromCharCode(cp1252(ch))).join("").replace(/[\\()]/g, m => "\\" + m);
+    this.ops.push(`BT /F${bold ? 2 : 1} ${size} Tf ${o.gray != null ? o.gray + " g " : ""}${this.pt(x)} ${+(this.H - this.pt(y)).toFixed(2)} Td (${enc}) Tj ET${o.gray != null ? " 0 g" : ""}`); return w; }
+  wrap(s, maxW, size = 9.5, bold = false) { const out = []; for (const para of String(s ?? "").split(/\n/)) { let line = "";
+      for (const word of para.split(/\s+/).filter(Boolean)) { const t = line ? line + " " + word : word; if (this.width(t, size, bold) <= maxW || !line) line = t; else { out.push(line); line = word; } }
+      out.push(line); } return out; }
+  line(x1, y1, x2, y2, lw = .5) { this.ops.push(`${lw} w ${this.pt(x1)} ${+(this.H - this.pt(y1)).toFixed(2)} m ${this.pt(x2)} ${+(this.H - this.pt(y2)).toFixed(2)} l S`); }
+  rect(x, y, w, h, o = {}) { const r = `${this.pt(x)} ${+(this.H - this.pt(y + h)).toFixed(2)} ${this.pt(w)} ${this.pt(h)} re`;
+    this.ops.push(o.fill != null ? `${o.fill} g ${r} f 0 g` + (o.stroke ? ` ${o.lw || .5} w ${r} S` : "") : `${o.lw || .5} w ${o.dash ? "[2 2] 0 d " : ""}${r} S${o.dash ? " [] 0 d" : ""}`); }
+  rrect(x, y, w, h, r, lw = .6) { const k = .5523 * r, P = (a, b) => `${this.pt(a)} ${+(this.H - this.pt(b)).toFixed(2)}`;
+    this.ops.push(`${lw} w ${P(x + r, y)} m ${P(x + w - r, y)} l ${P(x + w - r + k, y)} ${P(x + w, y + r - k)} ${P(x + w, y + r)} c ${P(x + w, y + h - r)} l ${P(x + w, y + h - r + k)} ${P(x + w - r + k, y + h)} ${P(x + w - r, y + h)} c ${P(x + r, y + h)} l ${P(x + r - k, y + h)} ${P(x, y + h - r + k)} ${P(x, y + h - r)} c ${P(x, y + r)} l ${P(x, y + r - k)} ${P(x + r - k, y)} ${P(x + r, y)} c S`); }
+  qr(x, y, size, text) { if (typeof qrcode === "undefined" || !text) return; const q = qrcode(0, "M"); q.addData(text); q.make(); const n = q.getModuleCount(), m = size / n, r = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) r.push(`${this.pt(x + j * m)} ${+(this.H - this.pt(y + (i + 1) * m)).toFixed(2)} ${this.pt(m)} ${this.pt(m)} re`); this.ops.push(r.join(" ") + " f"); }
+  async bytes() { const enc = s => Uint8Array.from(s, c => c.charCodeAt(0) & 255), chunks = [], offs = []; let len = 0;
+    const put = b => { b = typeof b === "string" ? enc(b) : b; chunks.push(b); len += b.length; };
+    const deflate = async s => { if (typeof CompressionStream === "undefined") return null; const st = new Blob([enc(s)]).stream().pipeThrough(new CompressionStream("deflate")); return new Uint8Array(await new Response(st).arrayBuffer()); };
+    const n = this.pages.length, objs = [];   // 1 catalog, 2 pages, 3-4 fonts, then per page: page + content
+    objs.push("<< /Type /Catalog /Pages 2 0 R >>", `<< /Type /Pages /Count ${n} /Kids [${this.pages.map((_, i) => `${5 + i * 2} 0 R`).join(" ")}] >>`,
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+    for (let i = 0; i < n; i++) { const s = this.pages[i].join("\n"), z = await deflate(s);
+      objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`,
+        z ? [`<< /Length ${z.length} /Filter /FlateDecode >>\nstream\n`, z, "\nendstream"] : [`<< /Length ${s.length} >>\nstream\n`, s, "\nendstream"]); }
+    put("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+    objs.forEach((o, i) => { offs.push(len); put(`${i + 1} 0 obj\n`); (Array.isArray(o) ? o : [o]).forEach(put); put("\nendobj\n"); });
+    const x = len; put(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+    const out = new Uint8Array(len); let p = 0; for (const c of chunks) { out.set(c, p); p += c.length; } return out; }
+}
+// ---------- facture / devis layouts (A4, millimetres from the top-left corner) ----------
+const SHOP = { name: "Nidhal Services Informatiques", line: "Vente Téléphones et Accessoires", tel: "98 151 001 / 29 750 253", mf: "1520349/E" };   // printed on every document
+const TVA = 19, TIMBRE = 1000;   // VAT % (prices are TTC: VAT included) and timbre fiscal in millimes
+const docNo = d => ({ devis: "DV", avoir: "AV" }[d.kind] || "T") + String(d.number).padStart(3, "0");
+const mil = v => Math.round((+v || 0) * 1000);   // TND -> millimes (integers: totals are always exact)
+const fmtM = m => { const a = Math.abs(m); return (m < 0 ? "-" : "") + String(Math.floor(a / 1000)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + "," + String(a % 1000).padStart(3, "0"); };
+// amounts of a document: unit price HT = TTC ÷ 1.19, the VAT is what is left; Total TTC = sum of the lines (+ timbre if chosen)
+function docTotals(d) { const lines = d.items.map(i => { const u = mil(i.ttc), q = +i.qty || 1, htU = Math.round(u * 100 / (100 + TVA)); return { ...i, q, u, htU, tvaU: u - htU, ht: htU * q, tva: (u - htU) * q, ttc: u * q }; });
+  const ttc = lines.reduce((t, l) => t + l.ttc, 0), ht = lines.reduce((t, l) => t + l.ht, 0), timbre = d.timbre ? TIMBRE : 0;
+  return { lines, ht, tva: ttc - ht, timbre, total: ttc + timbre }; }
+function frWords(n) { const U = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize"], T = { 2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante" };
+  const u99 = n => { if (n <= 16) return U[n]; if (n < 20) return "dix-" + U[n - 10]; const t = Math.floor(n / 10), r = n % 10;
+    if (t === 7 || t === 9) { const b = t === 7 ? "soixante" : "quatre-vingt", x = 10 + r; return b + (t === 7 && r === 1 ? " et " : "-") + (x <= 16 ? U[x] : "dix-" + U[r]); }
+    if (t === 8) return r ? "quatre-vingt-" + U[r] : "quatre-vingts"; return T[t] + (r === 1 ? " et un" : r ? "-" + U[r] : ""); };
+  const u999 = (n, end) => { const c = Math.floor(n / 100), r = n % 100; let w = c ? (c > 1 ? U[c] + " cent" + (!r && end ? "s" : "") : "cent") : ""; if (r) w += (w ? " " : "") + u99(r); return w; };
+  if (!n) return U[0]; const m = Math.floor(n / 1e6), k = Math.floor(n % 1e6 / 1000), r = n % 1000, p = [];
+  if (m) p.push(u999(m, true) + (m > 1 ? " millions" : " million")); if (k) p.push(k === 1 ? "mille" : u999(k, false) + " mille"); if (r) p.push(u999(r, true)); return p.join(" "); }
+const inWords = m => { const d = Math.floor(m / 1000), ml = m % 1000; return `${frWords(d)} dinar${d > 1 ? "s" : ""}${ml ? ` et ${ml} millimes` : ""}.`; };
+const dFR = s => { const [y, m, d] = String(s).slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
+// builds the PDF of a facture or a devis
+function docPdf(d) { const p = new Pdf(), t = docTotals(d), dev = d.kind === "devis", no = docNo(d), L = 15, R = 195, B = 270;
+  const shop = (x, y) => { p.text(x, y, SHOP.name, { bold: true, size: 10 }); p.text(x, y + 4.6, SHOP.line); p.text(x, y + 9.2, "Tél : " + SHOP.tel); p.text(x, y + 13.8, "MF: " + SHOP.mf, { bold: !dev }); };
+  const client = (x, y, w) => { let yy = y; const row = (label, val) => { if (!val) return; const lw = label ? p.text(x, yy, label, { bold: true }) + 1.5 : 0; p.wrap(val, w - lw).forEach((s, i) => { p.text(x + lw, yy, s, { bold: !label }); yy += 4.4; }); };
+    row("", d.client_name); row("Adresse : ", d.client_address); row("MF : ", d.client_mf); row("Tél : ", d.client_phone); return yy; };
+  let y;
+  if (dev) {   // ---- devis: framed page, date box on the left, rounded client box on the right ----
+    shop(L + 8, 22); p.text(152, 27, "DEVIS N° " + no, { bold: true, size: 16, align: "center" });
+    p.rect(L + 2, 46, 86, 14); p.text(L + 5, 52, "Date : " + dFR(d.doc_date), { bold: true }); p.text(L + 5, 57, "N° Client : " + (d.client_phone || ""), { bold: true });
+    p.rrect(112, 42, 80, 36, 5); p.text(115, 49, "A :", { bold: true }); client(124, 49, 66);
+    p.text(L + 8, 70, "Conditions et modalités de paiement :", { bold: true, size: 10 });
+    y = 75; p.wrap(d.notes || "", 90, 8.5).forEach(s => { p.text(L + 8, y, s, { size: 8.5, gray: .35 }); y += 3.8; }); y = Math.max(y + 4, 86);
+  } else {      // ---- facture: shop on the left, title + details on the right ----
+    const av = d.kind === "avoir"; shop(L, 20); p.text(R, 23, (av ? "AVOIR N° " : "BL- FACTURE ") + no, { bold: true, size: 13, align: "right" });
+    (av ? [["Date :", dFR(d.doc_date)], ["Numéro d'avoir :", no], ["Facture d'origine :", d.ref_number ? "T" + String(d.ref_number).padStart(3, "0") : ""], ["", ""]] : [["Date :", dFR(d.doc_date)], ["Numéro de facture :", no], ["Échéance :", ""], ["Paiement :", ""]]).forEach(([k, v], i) => { p.text(122, 37 + i * 4.4, k, { bold: i === 2 }); p.text(162, 37 + i * 4.4, v); });
+    p.text(L, 60, "Client :", { bold: true }); y = client(L, 64.5, 100);
+    const info = [d.info, d.notes].filter(Boolean).join("\n"); if (info) { p.text(L, y + 1, "Informations additionnelles :", { bold: true }); y += 5.4; p.wrap(info, 175, 9).forEach(s => { p.text(L, y, s, { size: 9 }); y += 4.2; }); }
+    y = Math.max(y + 5, 88);
+  }
+  // ---- lines table ----
+  const C = dev ? [[L, "QT", 12, "center"], [L + 12, "Description", 72, "left"], [L + 84, "Prix uni HT", 21], [L + 105, "% TVA", 13], [L + 118, "Total TVA", 20], [L + 138, "Prix Uni TTC", 21], [L + 159, "Total HT", 21]]
+               : [[L, "Description", 74, "left"], [L + 74, "Quantité", 15], [L + 89, "Prix uni HT", 20], [L + 109, "% TVA", 13], [L + 122, "Total TVA", 19], [L + 141, "Prix Uni TTC", 20], [L + 161, "Total HT", 19]];
+  const head = () => { p.rect(L, y, R - L, 6, { fill: .88, stroke: true }); C.forEach(([x, l, w, a]) => { p.text(a === "left" ? x + 1.5 : a === "center" ? x + w / 2 : x + w - 1.5, y + 4.2, l, { bold: true, size: 8.5, align: a === "left" ? "left" : a === "center" ? "center" : "right" }); }); y += 6; };
+  head(); let top = y; y += 4.5;
+  const close = bottom => { C.slice(1).forEach(([x]) => p.line(x, top, x, bottom)); p.line(L, top, L, bottom); p.line(R, top, R, bottom); p.line(L, bottom, R, bottom); };
+  const dc = C.find(c => c[1] === "Description");
+  t.lines.forEach(l => { const rows = p.wrap(l.desc, dc[2] - 3, 8.5);
+    if (y + rows.length * 3.9 > B - 40) { close(y); p.addPage(); y = 20; head(); top = y; y += 4.5; }
+    const v = { "QT": l.q, "Quantité": l.q, "Prix uni HT": fmtM(l.htU), "% TVA": TVA + "%", "Total TVA": fmtM(l.tva), "Prix Uni TTC": fmtM(l.u), "Total HT": fmtM(l.ht) };
+    C.forEach(([x, k, w, a]) => { if (k === "Description") rows.forEach((s, i) => p.text(x + 1.5, y + i * 3.9, s, { size: 8.5 })); else p.text(a === "center" ? x + w / 2 : x + w - 1.5, y, v[k], { size: 8.5, align: a === "center" ? "center" : "right", bold: k === "Prix Uni TTC" && dev }); });
+    y += rows.length * 3.9 + 1.5; });
+  const bottom = Math.max(y + 2, top + (dev ? 28 : 55)); close(bottom); y = bottom;
+  // ---- totals ----
+  if (y > B - 45) { p.addPage(); y = 20; }
+  const tx = L + (dev ? 105 : 109), vx = R - 1.5; y += 6;
+  p.rect(tx, y - 4.5, R - tx, 15); p.line(R - 24, y - 4.5, R - 24, y + 10.5);
+  [["Total HT", t.ht], ["Total TVA", t.tva], ["Timbre Fiscal", t.timbre]].forEach(([k, v], i) => { p.text(tx + 3, y + i * 4.4, k, { bold: true, size: 9 }); p.text(vx, y + i * 4.4, k === "Timbre Fiscal" && !v ? "" : fmtM(v), { size: 9, align: "right" }); });
+  y += 15; p.rect(tx, y - 1, R - tx, 6, { lw: .9 }); p.line(R - 24, y - 1, R - 24, y + 5); p.text(tx + (R - 24 - tx) / 2, y + 3.4, "Total TTC", { bold: true, size: 9.5, align: "center" }); p.text(vx, y + 3.4, fmtM(t.total), { bold: true, size: 9.5, align: "right" });
+  y += 16;
+  if (!dev) { p.text(L, y, d.kind === "avoir" ? "Arrêté le présent avoir à la somme de :" : "Arrêtée la présente facture à la somme de :", { size: 9.5 }); p.wrap(inWords(t.total), 120, 9.5, true).forEach((s, i) => p.text(L, y + 5 + i * 4.6, s, { bold: true })); y += 14; }
+  if (y > B - 32) { p.addPage(); y = 20; }
+  p.qr(L, y + 2, 24, d.qr); p.rect(R - 62, y, 62, 30, { dash: true, lw: .4 }); p.text(R - 59, y + 4.5, "Cachet et signature", { size: 8, gray: .4 });
+  if (dev) { p.line(L + 10, y + 36, R - 10, y + 36, 1.2); p.rect(L - 7, 12, R - L + 14, y + 42 - 12, { lw: 1.2 }); }
+  return p; }
+// ---------- Facturation: factures and devis for any product; the PDF (a few KB) is saved in the database ----------
+const BL = { kind: "facture", page: 1, q: "", from: "", to: "" }; L.billing = BL;
+FSPEC.billing = ["dates"]; DLABEL.billing = "Date"; FRELOAD.billing = () => billLoad();
+const PRODS = () => { try { return JSON.parse(localStorage.getItem("prods") || "{}"); } catch { return {}; } };   // products already invoiced: name -> price TTC
+let DF = null;   // the document being written
+async function apiBlob(path) { const { data } = await sb.auth.getSession(); if (!data.session) throw new Error("Session ended");
+  const r = await fetch(API + path, { headers: { Authorization: "Bearer " + data.session.access_token } }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "Request failed"); return r.blob(); }
+function showPdf(blob, name) { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
+  if (matchMedia("(pointer:coarse)").matches) a.download = name;   // phones: download the file; computers: open it in a new tab
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000); }
+const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const pdfDoc = d => ({ ...d, items: d.items.map(x => ({ ...x, desc: String(x.desc).replace(/ \| /g, "\n") })) });   // " | " in a description = new line in the PDF
+function billingPage() { const dev = BL.kind === "devis";
+  $("v").innerHTML = `<div class="card"><div class="bar"><div class="seg">${[["facture", "Invoices"], ["devis", "Quotes"], ["avoir", "Credit notes"]].map(([x, l]) => `<button type="button" class="pill ${BL.kind === x ? "on" : "g"}" onclick="BL.kind='${x}';BL.page=1;billingPage()">${l}</button>`).join("")}</div>
+  <div class="srch">{{search}}<input class="grow" aria-label="Search" placeholder="Search client or number…" value="${esc(BL.q)}" oninput="clearTimeout(window.tb);window.tb=setTimeout(()=>{BL.q=this.value;BL.page=1;billLoad()},250)"></div>
+  ${fButton("billing")}${BL.kind === "avoir" ? "" : `<button class="pill" onclick="docForm({kind:'${BL.kind}'})">{{plus}} ${dev ? "New quote" : "New invoice"}</button>`}</div>${fPanel("billing")}
+  <div class="scroll"><table class="tbl"><thead><tr><th>Number</th><th>Client</th><th>Products</th><th>Total TTC</th><th></th></tr></thead><tbody id="tb"><tr><td colspan="5">…</td></tr></tbody></table></div><div class="pager" id="pg"></div></div>`;
+  billLoad(); }
+async function billLoad() { const size = psize("billing"), p = new URLSearchParams({ kind: BL.kind, page: BL.page, page_size: size }); if (BL.q) p.set("q", BL.q); if (BL.from) p.set("date_from", BL.from); if (BL.to) p.set("date_to", BL.to);
+  try { const r = await api("/documents?" + p), pages = Math.max(1, Math.ceil(r.total / size)); if (BL.page > pages) { BL.page = pages; return billLoad(); }
+    ROWS.billing = r.items;
+    $("tb").innerHTML = r.items.map((d, i) => `<tr><td><b>${docNo(d)}</b><br><small>${dFR(d.doc_date)}</small></td><td><b>${esc(d.client_name)}</b><br><small>${esc(d.client_phone || d.client_mf || "")}</small></td>
+      <td><small>${esc(d.items.map(x => (x.qty > 1 ? x.qty + " × " : "") + String(x.desc).split(" | ")[0]).join(", ").slice(0, 90))}</small></td><td><b class="pr">${fmtM(mil(d.total_ttc))} TND</b></td>
+      <td><div class="acts"><button class="pill w" title="Open the PDF" onclick="docOpen(${i})">{{download}} PDF</button>${d.kind === "avoir" ? "" : `<button class="ico" title="Duplicate" aria-label="Duplicate" onclick="docCopy(${i})">{{copy}}</button>`}${d.kind === "devis" ? `<button class="ico" title="Convert to invoice" aria-label="Convert to invoice" onclick="docConvert(${i})">{{receipt}}</button><button class="ico danger" title="Delete" aria-label="Delete" onclick="docDel(${i})">{{trash}}</button>` : ""}</div></td></tr>`).join("")
+      || `<tr><td colspan="5"><div class="empty">{{receipt}}<b>${BL.q || nFilters("billing") ? "Nothing matches" : BL.kind === "devis" ? "No quote yet" : BL.kind === "avoir" ? "No credit note" : "No invoice yet"}</b><small>${BL.q || nFilters("billing") ? "Change or clear the filters." : "Create the first one with the button above."}</small></div></td></tr>`;
+    $("pg").innerHTML = pager("billing", BL, r.total, billLoad);
+  } catch (e) { toast(e.message); } }
+function docForm(pre = {}) { const dev = pre.kind === "devis", v = k => esc(pre[k] ?? "");
+  DF = { kind: pre.kind || "facture", sale_id: pre.sale_id || null, qr: pre.qr || "", items: (pre.items || []).length ? pre.items.map(x => ({ desc: x.desc, qty: x.qty || 1, ttc: x.ttc ?? "" })) : [{ desc: "", qty: 1, ttc: "" }] };
+  modal(`<h3>${pre.title || (dev ? "New quote" : "New invoice")}</h3><form class="docf" onsubmit="docSave(event)" novalidate>
+    <div class="grid2"><label class="full"><span>Client name *</span><input id="df_name" maxlength="200" autocomplete="off" value="${v("client_name")}"></label>
+    <label><span>Phone</span><input id="df_phone" maxlength="60" inputmode="tel" value="${v("client_phone")}"></label><label><span>MF (tax number)</span><input id="df_mf" maxlength="60" value="${v("client_mf")}"></label>
+    <label class="full"><span>Address</span><textarea id="df_addr" rows="2" maxlength="400">${v("client_address")}</textarea></label>
+    <label><span>Date</span><input type="date" id="df_date" value="${pre.doc_date || tnDay(new Date())}"></label></div>
+    <h4 class="df-h">Products <small>prices TTC (VAT included)</small></h4><div id="df_items"></div><button type="button" class="pill g" onclick="dfAdd()">{{plus}} Add a line</button>
+    <datalist id="df_prods">${Object.keys(PRODS()).slice(0, 300).map(x => `<option value="${esc(x)}">`).join("")}</datalist>
+    <label class="chk"><input type="checkbox" id="df_timbre" ${pre.timbre ? "checked" : ""} onchange="dfTot()"><span>Add the timbre fiscal (1,000 TND) to the total</span></label>
+    <label><span>${dev ? "Conditions" : "Additional information"}</span><textarea id="df_notes" rows="3" maxlength="1000">${esc(pre.notes ?? (dev ? "*Paiement à la livraison\n* Validité du devis : 7 jours à compter de cette date" : "NB: Paiement à la livraison"))}</textarea></label>
+    <div class="df-tot" id="df_tot"></div><p class="df-err" id="df_err" role="alert"></p>
+    <button class="pill lg" type="submit">{{download}} ${dev ? "Generate the quote" : "Generate the invoice"}</button></form>`);
+  const b = document.querySelector("#modal .box"); if (b) b.classList.add("wide"); dfRender();
+  custAuto("df_name", c => { for (const [k, f] of [["phone", "df_phone"], ["mf", "df_mf"], ["address", "df_addr"]]) if (c[k] && !$(f).value) $(f).value = c[k]; }); }
+function dfRender() { $("df_items").innerHTML = `<div class="df-row df-hd" aria-hidden="true"><span>Product</span><span>Qty</span><span>Unit price TTC</span><span>Total</span><span></span></div>` + DF.items.map((x, i) => `<div class="df-row"><input aria-label="Product" placeholder="Product (e.g. Câble USB-C 1 m)" list="df_prods" maxlength="400" value="${esc(x.desc)}" oninput="dfSet(${i},'desc',this.value)">
+  <input type="number" aria-label="Quantity" title="Quantity" min="1" step="1" value="${x.qty}" oninput="dfSet(${i},'qty',this.value)"><input type="number" id="df_p${i}" aria-label="Unit price TTC" placeholder="Price TTC" min="0" step="0.001" value="${x.ttc}" oninput="dfSet(${i},'ttc',this.value)">
+  <b class="df-lt" id="df_lt${i}"></b><button type="button" class="ico" aria-label="Remove the line" title="Remove the line" ${DF.items.length < 2 ? "disabled" : ""} onclick="dfDel(${i})">{{x}}</button></div>`).join(""); dfTot(); }
+function dfSet(i, k, v) { const it = DF.items[i]; it[k] = v; if (k === "desc") { const p = PRODS()[v.trim()]; if (p != null && (it.ttc === "" || it.ttc == null)) { it.ttc = p; const e = $("df_p" + i); if (e) e.value = p; } } dfTot(); }
+function dfAdd() { DF.items.push({ desc: "", qty: 1, ttc: "" }); dfRender(); const r = document.querySelectorAll(".df-row input"); if (r.length && r[r.length - 3].focus) r[r.length - 3].focus(); }
+function dfDel(i) { DF.items.splice(i, 1); dfRender(); }
+function dfTot() { const t = docTotals({ items: DF.items.map(x => ({ ...x, qty: Math.max(1, parseInt(x.qty) || 1) })), timbre: ($("df_timbre") || {}).checked });
+  t.lines.forEach((l, i) => { const e = $("df_lt" + i); if (e) e.textContent = fmtM(l.ttc); });
+  const e = $("df_tot"); if (e) e.innerHTML = `<span>Total HT</span><b>${fmtM(t.ht)}</b><span>TVA ${TVA}%</span><b>${fmtM(t.tva)}</b>${t.timbre ? `<span>Timbre fiscal</span><b>${fmtM(t.timbre)}</b>` : ""}<span class="t">Total TTC</span><b class="t">${fmtM(t.total)} TND</b>`; }
+async function docSave(ev) { ev.preventDefault(); const err = m => { $("df_err").textContent = m; return false; }; err("");
+  const items = DF.items.map(x => ({ desc: String(x.desc || "").trim(), qty: parseInt(x.qty) || 1, ttc: x.ttc === "" || x.ttc == null ? NaN : +x.ttc })).filter(x => x.desc || !isNaN(x.ttc));
+  if (!$("df_name").value.trim()) { $("df_name").focus(); return err("Enter the client name."); }
+  if (!items.length) return err("Add at least one product.");
+  const bad = items.findIndex(x => !x.desc || isNaN(x.ttc) || x.ttc < 0 || x.qty < 1); if (bad >= 0) return err(`Line ${bad + 1}: enter the product and its price.`);
+  const body = { kind: DF.kind, client_name: $("df_name").value, client_phone: $("df_phone").value, client_mf: $("df_mf").value, client_address: $("df_addr").value, doc_date: $("df_date").value || null,
+    items, timbre: $("df_timbre").checked, notes: $("df_notes").value, sale_id: DF.sale_id, customer_id: custId("df_name") };
+  try { const d = await api("/documents", { method: "POST", body: JSON.stringify(body) }), bytes = await docPdf(pdfDoc({ ...d, qr: DF.qr })).bytes(), name = docNo(d) + ".pdf";
+    await api(`/documents/${d.id}/pdf`, { method: "PUT", body: JSON.stringify({ pdf: b64(bytes) }) });
+    const pr = PRODS(); items.forEach(x => { if (!/ \| /.test(x.desc)) pr[x.desc] = x.ttc; }); try { localStorage.setItem("prods", JSON.stringify(Object.fromEntries(Object.entries(pr).slice(-300)))); } catch {}
+    closeModal(); toast(`${d.kind === "devis" ? "Quote" : "Invoice"} ${docNo(d)} saved (${(bytes.length / 1024).toFixed(1)} KB)`, true); showPdf(new Blob([bytes], { type: "application/pdf" }), name);
+    if (page === "billing") { BL.kind = d.kind; billingPage(); }
+  } catch (e) { err(e.message); } }
+async function docOpen(i, d = ROWS.billing[i]) { try {
+    if (d.pdf_size) return showPdf(await apiBlob(`/documents/${d.id}/pdf`), docNo(d) + ".pdf");
+    const bytes = await docPdf(pdfDoc(d)).bytes(); await api(`/documents/${d.id}/pdf`, { method: "PUT", body: JSON.stringify({ pdf: b64(bytes) }) }); showPdf(new Blob([bytes], { type: "application/pdf" }), docNo(d) + ".pdf");
+  } catch (e) { toast(e.message); } }
+const docCopy = i => { const d = ROWS.billing[i]; docForm({ ...d, doc_date: null, sale_id: null }); };
+const docConvert = i => { const d = ROWS.billing[i]; docForm({ ...d, kind: "facture", notes: undefined, doc_date: null, sale_id: null, title: `Invoice from quote ${docNo(d)}` }); };
+async function docDel(i) { const d = ROWS.billing[i]; if (!await ask(`Quote ${docNo(d)} for ${d.client_name} will be deleted.`, { title: "Delete this quote?", ok: "Delete", danger: true })) return;
+  try { await api("/documents/" + d.id, { method: "DELETE" }); billLoad(); } catch (e) { toast(e.message); } }
+// invoice of a sold phone: open it if it exists, otherwise the invoice form already filled with the phone
+async function receipt(i) { const d = ROWS.sold[i], s = d.sale || {}, w = warranty(s);
+  try { const ex = await api(`/documents/by-sale/${s.id}`).catch(() => null);
+    if (ex) { window.DOCX = ex; return modal(`<h3>{{receipt}} Invoice ${docNo(ex)}</h3><p>${esc(ex.client_name)} · ${fmtM(mil(ex.total_ttc))} TND · ${dFR(ex.doc_date)}</p><div class="acts"><button class="pill" onclick="closeModal();docOpen(0,DOCX)">{{download}} Open the PDF</button><button class="pill g" onclick="closeModal()">Close</button></div>`); }
+    try { await lib("QR code", QR_URL, () => typeof qrcode !== "undefined"); } catch {}
+    const desc = [d.model || "Téléphone", [d.color, d.ram && d.rom ? `${d.ram}/${d.rom} Go` : ""].filter(Boolean).join(" · ")].filter(Boolean).join(" — ") + [["IMEI 1", d.imei1], ["IMEI 2", d.imei2], ["S/N", d.serial_number]].filter(x => x[1]).map(([k, x]) => ` | ${k} : ${x}`).join("");
+    docForm({ kind: "facture", sale_id: s.id, title: s.invoice_no ? `Invoice T${String(s.invoice_no).padStart(3, "0")}` : "Invoice", client_name: s.client_name || "Client de passage", doc_date: tnDay(new Date(s.sale_date)),
+      items: [{ desc, qty: 1, ttc: s.sale_price ?? "" }], notes: `Service Après Vente : Garantie téléphone 1 an (jusqu'au ${wdate(w.end)}), batterie 3 mois (jusqu'au ${wdate(w.bat)}).\nNB: Paiement à la livraison`,
+      qr: `NSI|IMEI:${d.imei1 || ""}|SN:${d.serial_number || ""}|DATE:${String(s.sale_date).slice(0, 10)}|GARANTIE:${wdate(w.end)}|BATTERIE:${wdate(w.bat)}` });
+  } catch (e) { toast(e.message); } }
+
+// ===================== v19: customers, suppliers, instalments, cash, backups, activity, returns =====================
+const today = () => tnDay(new Date());
+const plusMonths = (iso, m) => { const d = new Date(iso + "T12:00:00"); d.setMonth(d.getMonth() + m); return tnDay(d); };
+const nTND = v => fmtM(mil(v));
+const waNum = p => { const d = String(p || "").replace(/\D/g, ""); return d.length === 8 ? "216" + d : d; };   // Tunisian number: 8 digits -> +216
+const wa = (phone, text) => window.open(`https://wa.me/${waNum(phone)}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+function emptyRow(cols, icon, title, sub) { return `<tr><td colspan="${cols}"><div class="empty">{{${icon}}}<b>${title}</b><small>${sub}</small></div></td></tr>`; }
+
+// ---------- customer autocomplete (Sell page, invoice form, instalment form) ----------
+const CUST = {};   // input id -> {list, picked}
+function custAuto(id, onPick) { const inp = $(id); if (!inp) return; const dl = id + "_dl"; if (!$(dl)) inp.insertAdjacentHTML("afterend", `<datalist id="${dl}"></datalist>`); inp.setAttribute("list", dl); inp.setAttribute("autocomplete", "off");
+  CUST[id] = { list: [], picked: null };
+  inp.addEventListener("input", () => { const v = inp.value.trim(), c = CUST[id], hit = c.list.find(x => x.name === v);
+    if (hit) { c.picked = hit; return onPick && onPick(hit); } c.picked = null;
+    clearTimeout(c.t); if (v.length < 2) return; c.t = setTimeout(async () => { try { c.list = await api("/customers/suggest?q=" + encodeURIComponent(v)); $(dl).innerHTML = c.list.map(x => `<option value="${esc(x.name)}">${esc([x.phone, x.mf].filter(Boolean).join(" · "))}</option>`).join(""); } catch {} }, 200); }); }
+const custId = id => (CUST[id] && CUST[id].picked && CUST[id].picked.name === ($(id) || {}).value?.trim()) ? CUST[id].picked.id : null;
+
+// ---------- sold phones: edit the sale (price, client) and cancel it (return) ----------
+function editSale(i) { const d = ROWS.sold[i], s = d.sale || {};
+  modal(`<h3>{{pencil}} ${esc(d.model || "Sale")}</h3><form class="docf" onsubmit="saveSale(event,'${s.id}')"><label><span>Sale price TND</span><input id="es_price" type="number" step="0.001" min="0" value="${s.sale_price ?? ""}" placeholder="Price TTC"></label>
+  <label><span>Client</span><input id="es_client" maxlength="200" value="${esc(s.client_name || "")}"></label><p class="df-err" id="es_err" role="alert"></p><button class="pill lg" type="submit">Save</button></form>`); custAuto("es_client"); }
+async function saveSale(ev, id) { ev.preventDefault(); const p = $("es_price").value;
+  try { await api("/sales/" + id, { method: "PATCH", body: JSON.stringify({ sale_price: p === "" ? null : +p, client_name: $("es_client").value, ...(custId("es_client") ? { customer_id: custId("es_client") } : {}) }) }); closeModal(); toast("Saved", true); load("sold"); }
+  catch (e) { $("es_err").textContent = e.message; } }
+function cancelSale(i) { const d = ROWS.sold[i], s = d.sale || {};
+  modal(`<h3>{{undo}} Cancel this sale?</h3><p>${esc(d.model || "—")} · ${esc(s.client_name || "—")} · ${s.sale_price != null ? fmt(s.sale_price) : "no price"}</p>
+  <p class="mut">The sale stops counting in revenue, margin, warranty and the cash register (refund on today's date). If the sale has an invoice, a credit note (avoir) is made.</p>
+  <form class="docf" onsubmit="doCancel(event,'${s.id}')"><label><span>Reason *</span><input id="cs_reason" maxlength="300" placeholder="e.g. Customer returned the phone"></label>
+  <label><span>The phone goes back to</span><select id="cs_status"><option value="in_stock">Stock (it can be sold again)</option><option value="repair">Repair list</option><option value="defective">Defective</option></select></label>
+  <p class="df-err" id="cs_err" role="alert"></p><button class="pill r lg" type="submit">{{undo}} Cancel the sale</button></form>`); }
+async function doCancel(ev, id) { ev.preventDefault(); if (!$("cs_reason").value.trim()) return $("cs_err").textContent = tx("Enter the reason.");
+  try { const r = await api(`/sales/${id}/cancel`, { method: "POST", body: JSON.stringify({ reason: $("cs_reason").value, status: $("cs_status").value }) }); closeModal();
+    if (r.avoir) { const bytes = await docPdf(pdfDoc(r.avoir)).bytes(); await api(`/documents/${r.avoir.id}/pdf`, { method: "PUT", body: JSON.stringify({ pdf: b64(bytes) }) }); showPdf(new Blob([bytes], { type: "application/pdf" }), docNo(r.avoir) + ".pdf"); toast(`Sale cancelled · credit note ${docNo(r.avoir)}`, true); }
+    else toast("Sale cancelled", true); load("sold"); } catch (e) { $("cs_err").textContent = e.message; } }
+
+// ---------- Sell page: customer file + "sell on instalments" ----------
+function sellExtras() { custAuto("client");
+  $("found").querySelector(".found").insertAdjacentHTML("beforeend", `<label class="chk"><input type="checkbox" id="fac" onchange="$('facw').hidden=!this.checked"><span>Sell on instalments (facilité)</span></label>
+  <div id="facw" class="grid2 docf" hidden><label><span>Deposit TND</span><input id="fac_dep" type="number" step="0.001" min="0" value="0"></label><label><span>Number of months</span><input id="fac_n" type="number" min="1" max="36" value="3"></label>
+  <label><span>Client phone</span><input id="fac_tel" inputmode="tel" maxlength="60"></label><label><span>First due date</span><input id="fac_first" type="date" value="${plusMonths(today(), 1)}"></label></div>`);
+  const pill = $("found").querySelector(".found > .pill"); if (pill) $("found").querySelector(".found").appendChild(pill); }
+
+// ---------- Clients ----------
+const CU = { page: 1, q: "" };
+function customersPage() { $("v").innerHTML = `<div class="card"><div class="bar"><div class="srch">{{search}}<input class="grow" aria-label="Search" placeholder="Search name, phone, MF…" value="${esc(CU.q)}" oninput="clearTimeout(window.tcu);window.tcu=setTimeout(()=>{CU.q=this.value;CU.page=1;cuLoad()},250)"></div>
+  <button class="pill" onclick="custForm()">{{plus}} New customer</button></div><div class="scroll"><table class="tbl"><thead><tr><th>Customer</th><th>Phone</th><th>Address</th><th>MF</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div class="pager" id="pg"></div></div>`; cuLoad(); }
+async function cuLoad() { const size = psize("customers"), p = new URLSearchParams({ page: CU.page, page_size: size }); if (CU.q) p.set("q", CU.q);
+  try { const r = await api("/customers?" + p); ROWS.customers = r.items;
+    $("tb").innerHTML = r.items.map((c, i) => `<tr><td><b>${esc(c.name)}</b>${c.notes ? `<br><small>${esc(c.notes.slice(0, 60))}</small>` : ""}</td><td>${esc(c.phone || "—")}</td><td><small>${esc((c.address || "—").split("\n")[0])}</small></td><td><small>${esc(c.mf || "—")}</small></td>
+      <td><div class="acts"><button class="pill w" onclick="custView(${i})">{{eye}} History</button><button class="ico" title="Edit" aria-label="Edit" onclick="custForm(${i})">{{pencil}}</button>${c.phone ? `<button class="ico" title="WhatsApp" aria-label="WhatsApp" onclick="wa('${esc(c.phone)}','')">{{message}}</button>` : ""}<button class="ico danger" title="Delete" aria-label="Delete" onclick="custDel(${i})">{{trash}}</button></div></td></tr>`).join("")
+      || emptyRow(5, "users", CU.q ? "No customer matches" : "No customer yet", CU.q ? "Change or clear the search." : "Customers are added here, or automatically when you make an invoice.");
+    $("pg").innerHTML = pager("customers", CU, r.total, cuLoad); } catch (e) { toast(e.message); } }
+function custForm(i) { const c = i == null ? {} : ROWS.customers[i], v = k => esc(c[k] || "");
+  modal(`<h3>${c.id ? "Edit customer" : "New customer"}</h3><form class="docf" onsubmit="custSave(event,'${c.id || ""}')"><div class="grid2"><label class="full"><span>Name *</span><input id="cu_name" maxlength="200" value="${v("name")}"></label>
+  <label><span>Phone</span><input id="cu_phone" inputmode="tel" maxlength="60" value="${v("phone")}"></label><label><span>MF (tax number)</span><input id="cu_mf" maxlength="60" value="${v("mf")}"></label>
+  <label class="full"><span>Address</span><textarea id="cu_addr" rows="2" maxlength="400">${v("address")}</textarea></label><label class="full"><span>Notes</span><textarea id="cu_notes" rows="2" maxlength="1000">${v("notes")}</textarea></label></div>
+  <p class="df-err" id="cu_err" role="alert"></p><button class="pill lg" type="submit">Save</button></form>`); }
+async function custSave(ev, id) { ev.preventDefault(); if (!$("cu_name").value.trim()) return $("cu_err").textContent = tx("Enter the client name.");
+  const body = { name: $("cu_name").value, phone: $("cu_phone").value, mf: $("cu_mf").value, address: $("cu_addr").value, notes: $("cu_notes").value };
+  try { await api("/customers" + (id ? "/" + id : ""), { method: id ? "PATCH" : "POST", body: JSON.stringify(body) }); closeModal(); toast("Saved", true); cuLoad(); } catch (e) { $("cu_err").textContent = e.message; } }
+async function custDel(i) { const c = ROWS.customers[i]; if (!await ask(`"${c.name}" will be removed from the customer file (sales and invoices stay).`, { title: "Delete this customer?", ok: "Delete", danger: true })) return;
+  try { await api("/customers/" + c.id, { method: "DELETE" }); cuLoad(); } catch (e) { toast(e.message); } }
+async function custView(i) { const c = ROWS.customers[i]; try { const h = await api(`/customers/${c.id}/history`); window.CDOCS = h.documents;
+    const sec = (t, n, body) => `<h4 class="df-h">${t} <small>${n}</small></h4>${body || '<p class="mut">—</p>'}`;
+    const tbl = rows => rows.length ? `<table class="tbl flat mini">${rows.join("")}</table>` : "";
+    modal(`<h3>{{user}} ${esc(c.name)}</h3><p class="mut">${esc([c.phone, c.mf, (c.address || "").replace(/\n/g, ", ")].filter(Boolean).join(" · ") || "—")}</p>
+    ${sec("Phones bought", h.sales.length, tbl(h.sales.map(s => `<tr><td><b>${esc((s.devices || {}).model || "—")}</b><br><small>${esc((s.devices || {}).imei1 || "")}</small></td><td><small>${dshort(s.sale_date)}</small></td><td style="text-align:right">${s.cancelled_at ? '<span class="b b-non_autorise">Cancelled</span>' : `<b>${fmt(s.sale_price)}</b>`}</td></tr>`)))}
+    ${sec("Invoices and quotes", h.documents.length, tbl(h.documents.map((d, k) => `<tr><td><b>${docNo(d)}</b><br><small>${dFR(d.doc_date)}</small></td><td style="text-align:right"><b>${nTND(d.total_ttc)} TND</b></td><td style="text-align:right"><button class="pill w" onclick="closeModal();docOpen(0,CDOCS[${k}])">{{download}} PDF</button></td></tr>`)))}
+    ${sec("Repairs", h.repairs.length, tbl(h.repairs.map(r => `<tr><td><b>${esc(r.model || "—")}</b><br><small>${esc(r.issue || "")}</small></td><td><small>${dshort(r.received_at)}</small></td><td style="text-align:right"><span class="b rb-${r.status}">${RS[r.status] || r.status}</span></td></tr>`)))}
+    ${sec("Instalments", h.instalments.length, tbl(h.instalments.map(p => `<tr><td><b>${esc(p.description)}</b><br><small>${dshort(p.created_at)}</small></td><td style="text-align:right"><b>${nTND(p.total)} TND</b></td><td style="text-align:right"><small>${p.closed_at ? "Closed" : "In progress"}</small></td></tr>`)))}`);
+    const b = document.querySelector("#modal .box"); if (b) b.classList.add("wide"); } catch (e) { toast(e.message); } }
+
+// ---------- Fournisseurs ----------
+const SU = { q: "" };
+async function suppliersPage() { $("v").innerHTML = '<div class="card sk"></div>';
+  try { const r = await api("/suppliers"); ROWS.suppliers = r; const T = k => r.reduce((t, x) => t + (x[k] || 0), 0);
+    $("v").innerHTML = `<div class="kpis k4">${[["Bought (purchase value)", T("bought_value"), "TND"], ["Margin on sold phones", T("margin"), "TND"], ["Paid to suppliers", T("paid"), "TND"], ["Still owed", T("owed"), "TND", "hero"]].map(([l, v, u, c]) => `<div class="card kpi ${c || ""}"><span class="k-l">${l}</span><div class="k-v"><span data-n="${v}">0</span><em>${u}</em></div></div>`).join("")}</div>
+    <div class="card"><div class="bar"><div class="srch">{{search}}<input class="grow" aria-label="Search" placeholder="Search a supplier…" value="${esc(SU.q)}" oninput="SU.q=this.value;suRender()"></div><button class="pill" onclick="supPay()">{{plus}} Record a payment</button></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Supplier</th><th>Phones bought</th><th>In stock / sold</th><th>Margin</th><th>Paid</th><th>Still owed</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>`; suRender(); countUp(); } catch (e) { toast(e.message); } }
+function suRender() { const q = SU.q.trim().toLowerCase();
+  $("tb").innerHTML = ROWS.suppliers.map((s, i) => [s, i]).filter(([s]) => !q || s.name.toLowerCase().includes(q)).map(([s, i]) => `<tr><td><b>${esc(s.name)}</b><br><small>${s.last_purchase ? "Last purchase " + dshort(s.last_purchase) : ""}</small></td>
+    <td><b>${s.bought}</b><br><small>${nTND(s.bought_value)} TND${s.no_price ? ` · ${s.no_price} without price` : ""}</small></td><td>${s.in_stock} / ${s.sold}</td><td><b class="pr">${nTND(s.margin)}</b></td><td>${nTND(s.paid)}</td>
+    <td><b class="${s.owed > 0 ? "owe" : ""}">${nTND(s.owed)} TND</b></td><td><div class="acts"><button class="pill w" onclick="supView(${i})">{{eye}} Details</button><button class="ico" title="Record a payment" aria-label="Record a payment" onclick="supPay(${i})">{{wallet}}</button></div></td></tr>`).join("")
+    || emptyRow(7, "truck", "No supplier", "Suppliers come from the phones you add (field Supplier)."); }
+function supPay(i) { const s = i == null ? null : ROWS.suppliers[i];
+  modal(`<h3>{{wallet}} Payment to a supplier</h3><form class="docf" onsubmit="supPaySave(event)"><label><span>Supplier *</span><input id="sp_name" list="sp_list" maxlength="200" value="${esc(s ? s.name : "")}"><datalist id="sp_list">${(ROWS.suppliers || []).map(x => `<option value="${esc(x.name)}">`).join("")}</datalist></label>
+  <div class="grid2"><label><span>Amount TND *</span><input id="sp_amt" type="number" step="0.001" min="0.001" ${s && s.owed > 0 ? `placeholder="Still owed: ${nTND(s.owed)}"` : ""}></label><label><span>Date</span><input id="sp_date" type="date" value="${today()}"></label></div>
+  <label><span>Note</span><input id="sp_note" maxlength="300"></label><p class="df-err" id="sp_err" role="alert"></p><button class="pill lg" type="submit">Save the payment</button></form>`); }
+async function supPaySave(ev) { ev.preventDefault(); const a = +$("sp_amt").value; if (!$("sp_name").value.trim() || !(a > 0)) return $("sp_err").textContent = tx("Enter the supplier and the amount.");
+  try { await api("/suppliers/payments", { method: "POST", body: JSON.stringify({ supplier_name: $("sp_name").value, amount: a, paid_at: $("sp_date").value || null, note: $("sp_note").value || null }) }); closeModal(); toast("Saved", true); if (page === "suppliers") suppliersPage(); } catch (e) { $("sp_err").textContent = e.message; } }
+async function supView(i) { const s = ROWS.suppliers[i]; try { const d = await api("/suppliers/detail?name=" + encodeURIComponent(s.name)); window.SPAY = d.payments;
+    modal(`<h3>{{truck}} ${esc(s.name)}</h3><div class="df-tot sup-tot"><span>Phones bought</span><b>${s.bought} · ${nTND(s.bought_value)} TND</b><span>Paid</span><b>${nTND(s.paid)} TND</b><span class="t">Still owed</span><b class="t">${nTND(s.owed)} TND</b></div>
+    <h4 class="df-h">Payments <small>${d.payments.length}</small></h4>${d.payments.length ? `<table class="tbl flat mini">${d.payments.map((p, k) => `<tr><td>${dFR(p.paid_at)}</td><td><small>${esc(p.note || "")}</small></td><td style="text-align:right"><b>${nTND(p.amount)} TND</b></td><td style="text-align:right"><button class="ico danger" title="Delete" aria-label="Delete" onclick="supPayDel(${k},${i})">{{trash}}</button></td></tr>`).join("")}</table>` : '<p class="mut">—</p>'}
+    <button class="pill g" onclick="supPay(${i})">{{plus}} Record a payment</button>
+    <h4 class="df-h">Phones <small>${d.phones.length}</small></h4><table class="tbl flat mini">${d.phones.map(p => `<tr><td><b>${esc(p.model || "—")}</b><br><small>${esc(p.imei1 || p.serial_number || "")}</small></td><td><small>${dshort(p.purchase_date)}</small></td><td style="text-align:right">${fmt(p.purchase_price)}<br><small>${p.sale ? "Sold " + fmt(p.sale.sale_price) : p.status === "in_stock" ? "In stock" : esc(p.status)}</small></td></tr>`).join("")}</table>`);
+    const b = document.querySelector("#modal .box"); if (b) b.classList.add("wide"); } catch (e) { toast(e.message); } }
+async function supPayDel(k, i) { const p = SPAY[k]; if (!await ask(`Payment of ${nTND(p.amount)} TND (${dFR(p.paid_at)}) will be deleted.`, { title: "Delete this payment?", ok: "Delete", danger: true })) return;
+  try { await api("/suppliers/payments/" + p.id, { method: "DELETE" }); await suppliersPage(); const j = ROWS.suppliers.findIndex(x => x.name === ROWS.suppliers[i]?.name); supView(j < 0 ? i : j); } catch (e) { toast(e.message); } }
+
+// ---------- Facilités (instalments) ----------
+const IN = { f: "all", page: 1, q: "" };
+const ING = [["active", "calendar", "In progress", "info"], ["late", "alert", "Late", "bad"], ["closed", "check_circle", "Paid / closed", "ok"]];
+function instalmentsPage() { $("v").innerHTML = `<div class="tl-cards in-cards">${ING.map(([k, n, l, t]) => `<button type="button" class="card tj-card ${t}${IN.f === k ? " on" : ""}" aria-pressed="${IN.f === k}" onclick="inSet('${k}')"><span class="k-ic ${t}">{{${n}}}</span><span class="tj-l">${l}</span><b class="big" id="inn_${k}">…</b></button>`).join("")}
+  <div class="card tj-card"><span class="k-ic">{{wallet}}</span><span class="tj-l">To collect</span><b class="big"><span id="inn_due">…</span> <em>TND</em></b></div></div>
+  <div class="card"><div class="bar"><div class="srch">{{search}}<input class="grow" aria-label="Search" placeholder="Search client, phone, product…" value="${esc(IN.q)}" oninput="clearTimeout(window.tin);window.tin=setTimeout(()=>{IN.q=this.value;IN.page=1;inLoad()},250)"></div>
+  <button type="button" class="pill ${IN.f === "all" ? "on" : "g"}" onclick="inSet('all')">All</button><button class="pill" onclick="planForm()">{{plus}} New instalment plan</button></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Client</th><th>Product</th><th>Paid</th><th>Next due</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div class="pager" id="pg"></div></div>`; inLoad(); }
+function inSet(k) { IN.f = k; IN.page = 1; instalmentsPage(); }
+async function inLoad() { const size = psize("instalments"), p = new URLSearchParams({ status: IN.f, page: IN.page, page_size: size }); if (IN.q) p.set("q", IN.q);
+  try { const r = await api("/instalments?" + p); ROWS.instalments = r.items;
+    for (const [k] of ING) { const e = $("inn_" + k); if (e) e.textContent = r.counts[k] ?? 0; } const e = $("inn_due"); if (e) e.textContent = nTND(r.counts.to_collect);
+    $("tb").innerHTML = r.items.map((x, i) => { const pct = Math.min(100, Math.round(x.paid / x.total * 100)), nd = x.next_due;
+      return `<tr><td><b>${esc(x.client_name)}</b><br><small>${esc(x.client_phone || "—")}</small></td><td>${esc(x.description)}<br><small>${nTND(x.total)} TND · ${x.months} months</small></td>
+      <td><b>${nTND(x.paid)}</b> <small>/ ${nTND(x.total)}</small><div class="prog"><i style="width:${pct}%"></i></div><small>Remaining ${nTND(x.remaining)} TND</small></td>
+      <td>${x.status === "closed" ? '<span class="b b-autorise">Paid</span>' : nd ? `<b class="${x.status === "late" ? "owe" : ""}">${dFR(nd.due)}</b><br><small>${nTND(nd.amount)} TND${x.status === "late" ? ` · ${x.days_late} days late` : ""}</small>` : "—"}</td>
+      <td><div class="acts">${x.status !== "closed" ? `<button class="pill w" onclick="payForm(${i})">{{wallet}} Payment</button>` : ""}<button class="ico" title="Details" aria-label="Details" onclick="planView('${x.id}')">{{eye}}</button>${x.client_phone && x.status !== "closed" ? `<button class="ico" title="WhatsApp reminder" aria-label="WhatsApp reminder" onclick="planRemind(${i})">{{message}}</button>` : ""}<button class="ico danger" title="Delete" aria-label="Delete" onclick="planDel(${i})">{{trash}}</button></div></td></tr>`; }).join("")
+      || emptyRow(5, "calendar", IN.q ? "Nothing matches" : "No instalment plan here", IN.q ? "Change or clear the search." : "Sell on instalments from the Sell page, or create a plan with the button above.");
+    $("pg").innerHTML = pager("instalments", IN, r.total, inLoad); } catch (e) { toast(e.message); } }
+function planForm(pre = {}) { modal(`<h3>{{calendar}} New instalment plan</h3><form class="docf" onsubmit="planSave(event)"><div class="grid2"><label class="full"><span>Client name *</span><input id="pl_name" maxlength="200" value="${esc(pre.client_name || "")}"></label>
+  <label><span>Client phone</span><input id="pl_phone" inputmode="tel" maxlength="60" value="${esc(pre.client_phone || "")}"></label><label><span>Product *</span><input id="pl_desc" maxlength="400" value="${esc(pre.description || "")}"></label>
+  <label><span>Total TND *</span><input id="pl_total" type="number" step="0.001" min="0.001" value="${pre.total ?? ""}" oninput="planCalc()"></label><label><span>Deposit TND</span><input id="pl_dep" type="number" step="0.001" min="0" value="0" oninput="planCalc()"></label>
+  <label><span>Number of months *</span><input id="pl_n" type="number" min="1" max="36" value="3" oninput="planCalc()"></label><label><span>First due date</span><input id="pl_first" type="date" value="${plusMonths(today(), 1)}"></label>
+  <label class="full"><span>Notes</span><textarea id="pl_notes" rows="2" maxlength="1000"></textarea></label></div><p class="mut" id="pl_calc"></p><p class="df-err" id="pl_err" role="alert"></p><button class="pill lg" type="submit">Create the plan</button></form>`);
+  custAuto("pl_name", c => { if (c.phone) $("pl_phone").value = c.phone; }); planCalc(); }
+function planCalc() { const t = mil($("pl_total").value), d = mil($("pl_dep").value), n = Math.max(1, parseInt($("pl_n").value) || 1); $("pl_calc").textContent = t > d ? tx("Monthly payment:") + " " + fmtM(Math.round((t - d) / n)) + " TND × " + n : ""; }
+async function planSave(ev) { ev.preventDefault(); const t = +$("pl_total").value, d = +$("pl_dep").value || 0, n = parseInt($("pl_n").value);
+  if (!$("pl_name").value.trim() || !$("pl_desc").value.trim() || !(t > 0) || !(n >= 1)) return $("pl_err").textContent = tx("Enter the client, the product, the total and the months.");
+  if (d >= t) return $("pl_err").textContent = tx("The deposit must be smaller than the total");
+  try { await api("/instalments", { method: "POST", body: JSON.stringify({ client_name: $("pl_name").value, client_phone: $("pl_phone").value || null, description: $("pl_desc").value, total: t, deposit: d, months: n, first_due: $("pl_first").value || null, notes: $("pl_notes").value || null, customer_id: custId("pl_name") }) });
+    closeModal(); toast("Saved", true); if (page === "instalments") inLoad(); } catch (e) { $("pl_err").textContent = e.message; } }
+function payForm(i) { const x = ROWS.instalments[i], nd = x.next_due || {};
+  modal(`<h3>{{wallet}} Payment · ${esc(x.client_name)}</h3><p class="mut">${esc(x.description)} · ${tx("Remaining")} ${nTND(x.remaining)} TND</p><form class="docf" onsubmit="paySave(event,'${x.id}')"><div class="grid2">
+  <label><span>Amount TND *</span><input id="py_amt" type="number" step="0.001" min="0.001" value="${nd.amount ? (x.status === "late" ? Math.min(x.late_amount, x.remaining) : nd.amount).toFixed(3) : ""}"></label><label><span>Date</span><input id="py_date" type="date" value="${today()}"></label></div>
+  <label><span>Note</span><input id="py_note" maxlength="300"></label><p class="df-err" id="py_err" role="alert"></p><button class="pill lg" type="submit">Save the payment</button></form>`); }
+async function paySave(ev, id) { ev.preventDefault(); const a = +$("py_amt").value; if (!(a > 0)) return $("py_err").textContent = tx("Enter the amount.");
+  try { await api(`/instalments/${id}/payments`, { method: "POST", body: JSON.stringify({ amount: a, paid_at: $("py_date").value || null, note: $("py_note").value || null }) }); closeModal(); toast("Saved", true); inLoad(); } catch (e) { $("py_err").textContent = e.message; } }
+async function planView(id) { try { const p = await api("/instalments/" + id); window.PPAY = p.payments; let left = p.paid - p.deposit;
+    modal(`<h3>{{calendar}} ${esc(p.client_name)}</h3><p class="mut">${esc(p.description)}${p.client_phone ? " · " + esc(p.client_phone) : ""}</p>
+    <div class="df-tot sup-tot"><span>Total</span><b>${nTND(p.total)} TND</b><span>Deposit</span><b>${nTND(p.deposit)} TND</b><span>Paid</span><b>${nTND(p.paid)} TND</b><span class="t">Remaining</span><b class="t">${nTND(p.remaining)} TND</b></div>
+    <h4 class="df-h">Schedule</h4><table class="tbl flat mini">${p.schedule.map(r => { left -= r.amount; const ok = left >= -0.0005, late = !ok && r.due < today(); return `<tr><td>${dFR(r.due)}</td><td style="text-align:right">${nTND(r.amount)} TND</td><td style="text-align:right">${ok ? '<span class="b b-autorise">Paid</span>' : late ? '<span class="b b-non_autorise">Late</span>' : '<span class="b b-a_verifier">To pay</span>'}</td></tr>`; }).join("")}</table>
+    <h4 class="df-h">Payments <small>${p.payments.length}</small></h4>${p.payments.length ? `<table class="tbl flat mini">${p.payments.map((x, k) => `<tr><td>${dshort(x.paid_at)}</td><td><small>${esc(x.note || "")}</small></td><td style="text-align:right"><b>${nTND(x.amount)} TND</b></td><td style="text-align:right"><button class="ico danger" title="Delete" aria-label="Delete" onclick="payDel(${k},'${p.id}')">{{trash}}</button></td></tr>`).join("")}</table>` : '<p class="mut">—</p>'}`); } catch (e) { toast(e.message); } }
+async function payDel(k, pid) { const x = PPAY[k]; if (!await ask(`Payment of ${nTND(x.amount)} TND will be deleted.`, { title: "Delete this payment?", ok: "Delete", danger: true })) return;
+  try { await api("/instalments/payments/" + x.id, { method: "DELETE" }); planView(pid); if (page === "instalments") inLoad(); } catch (e) { toast(e.message); } }
+function planRemind(i) { const x = ROWS.instalments[i], nd = x.next_due || {};
+  wa(x.client_phone, `Bonjour ${x.client_name}, ${SHOP.name} vous rappelle l'échéance de votre facilité (${x.description}) : ${nTND(x.status === "late" ? x.late_amount : nd.amount)} TND${nd.due ? " prévue le " + dFR(nd.due) : ""}. Reste à payer : ${nTND(x.remaining)} TND. Merci.`); }
+async function planDel(i) { const x = ROWS.instalments[i]; if (!await ask(`The instalment plan of ${x.client_name} (${x.description}) and its payments will be deleted.`, { title: "Delete this plan?", ok: "Delete", danger: true })) return;
+  try { await api("/instalments/" + x.id, { method: "DELETE" }); inLoad(); } catch (e) { toast(e.message); } }
+
+// ---------- Caisse (cash register) ----------
+const CP = [["7d", "Last 7 days"], ["month", "This month"], ["year", "This year"], ["custom", "Custom dates"]];
+const CA = { p: "month", from: "", to: "" };
+function cashRange() { const t = today(); if (CA.p === "custom" && CA.from && CA.to) return [CA.from, CA.to]; return CA.p === "7d" ? periodRange("7d") : CA.p === "year" ? periodRange("year") : periodRange("month"); }
+function cashPage() { const [a, b] = cashRange();
+  $("v").innerHTML = `<div class="dash-h"><div><h2>Cash register</h2><small>Money received: sales, repairs, instalment payments — minus refunds.</small></div>
+  <div class="period" role="group" aria-label="Period">${CP.map(([k, l]) => `<button type="button" class="${k === CA.p ? "on" : ""}" aria-pressed="${k === CA.p}" onclick="CA.p='${k}';cashPage()">${l}</button>`).join("")}</div></div>
+  ${CA.p === "custom" ? `<div class="card cash-custom"><label><span>From</span><input type="date" id="ca_from" value="${CA.from || a}"></label><label><span>To</span><input type="date" id="ca_to" value="${CA.to || b}"></label><button class="pill" onclick="CA.from=$('ca_from').value;CA.to=$('ca_to').value;cashPage()">Show</button></div>` : ""}
+  <div class="kpis k4" id="ca_k"></div><div class="card"><div class="card-h"><h3>${dFR(a)} – ${dFR(b)}</h3><button class="pill g" onclick="cashPdf()">{{printer}} PDF</button></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Day</th><th>Sales</th><th>Repairs</th><th>Instalments</th><th>Refunds</th><th>Total</th></tr></thead><tbody id="tb"></tbody></table></div></div>`; cashLoad(a, b); }
+async function cashLoad(a, b) { try { const r = await api(`/cash?date_from=${a}&date_to=${b}`); window.CASH = r; const t = r.totals;
+    $("ca_k").innerHTML = [["Total received", t.total, t.refunds ? `${tx("Refunds")} -${nTND(t.refunds)} TND` : "", "hero"], ["Sales", t.sales, `${t.sales_count} sales`], ["Repairs", t.repairs, `${t.repairs_count} repairs`], ["Instalments", t.instalments, `${t.instalments_count} payments`]]
+      .map(([l, v, s, c]) => `<div class="card kpi ${c || ""}"><span class="k-l">${l}</span><div class="k-v"><span data-n="${v}">0</span><em>TND</em></div><div class="k-s">${s}</div></div>`).join("");
+    const day = d => new Date(d + "T12:00:00").toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }), z = (v, n) => v ? `${nTND(v)}<br><small>${n}</small>` : '<small class="mut">—</small>';
+    $("tb").innerHTML = r.days.map(d => `<tr><td><b>${day(d.date)}</b></td><td>${z(d.sales, d.sales_count)}</td><td>${z(d.repairs, d.repairs_count)}</td><td>${z(d.instalments, d.instalments_count)}</td><td>${d.refunds ? `<span class="owe">-${nTND(d.refunds)}</span>` : '<small class="mut">—</small>'}</td><td><b>${nTND(d.total)} TND</b></td></tr>`).join("")
+      + (r.days.length ? `<tr class="tot-row"><td><b>Total</b></td><td><b>${nTND(t.sales)}</b></td><td><b>${nTND(t.repairs)}</b></td><td><b>${nTND(t.instalments)}</b></td><td><b>${t.refunds ? "-" + nTND(t.refunds) : "—"}</b></td><td><b>${nTND(t.total)} TND</b></td></tr>` : emptyRow(6, "wallet", "No money received in this period", "Choose another period."));
+    countUp(); } catch (e) { toast(e.message); } }
+async function cashPdf() { const r = window.CASH; if (!r) return; const p = new Pdf(), L = 15, R = 195, t = r.totals; let y = 20;
+  const head = () => { p.text(L, y, SHOP.name, { bold: true, size: 10 }); p.text(R, y, "CAISSE", { bold: true, size: 14, align: "right" }); y += 5; p.text(L, y, SHOP.line + " · Tél : " + SHOP.tel, { size: 8.5 }); p.text(R, y, `Du ${dFR(r.from)} au ${dFR(r.to)}`, { size: 9, align: "right" }); y += 10; };
+  const C = [[L, "Jour", "left"], [L + 58, "Ventes"], [L + 85, "Réparations"], [L + 115, "Facilités"], [L + 145, "Remboursements"], [R, "Total"]];
+  const th = () => { p.rect(L, y - 4.3, R - L, 6, { fill: .9 }); C.forEach(([x, l, a]) => p.text(a ? x + 1.5 : x - 1.5, y, l, { bold: true, size: 8.5, align: a || "right" })); y += 6; };
+  head(); th();
+  r.days.forEach(d => { if (y > 270) { p.addPage(); y = 20; th(); } const v = [dFR(d.date), d.sales ? fmtM(mil(d.sales)) : "", d.repairs ? fmtM(mil(d.repairs)) : "", d.instalments ? fmtM(mil(d.instalments)) : "", d.refunds ? "-" + fmtM(mil(d.refunds)) : "", fmtM(mil(d.total))];
+    C.forEach(([x, , a], k) => p.text(a ? x + 1.5 : x - 1.5, y, v[k], { size: 8.5, align: a || "right" })); p.line(L, y + 1.6, R, y + 1.6, .2); y += 5.2; });
+  if (y > 250) { p.addPage(); y = 20; } y += 4; p.rect(L, y - 4.3, R - L, 6.5, { lw: .8 });
+  [["TOTAL", "left"], [fmtM(mil(t.sales))], [fmtM(mil(t.repairs))], [fmtM(mil(t.instalments))], [t.refunds ? "-" + fmtM(mil(t.refunds)) : ""], [fmtM(mil(t.total)) + " TND"]].forEach(([s, a], k) => p.text(a ? C[k][0] + 1.5 : C[k][0] - 1.5, y, s, { bold: true, size: 9, align: a || "right" }));
+  y += 12; p.text(L, y, `${t.sales_count} ventes · ${t.repairs_count} réparations · ${t.instalments_count} paiements de facilités${t.refunds_count ? ` · ${t.refunds_count} remboursements` : ""}`, { size: 9 });
+  p.text(L, y + 6, `Total encaissé en lettres : ${inWords(mil(t.total))}`, { size: 9, bold: true }); p.text(L, 287, "Édité le " + new Date().toLocaleString("fr-FR", { timeZone: "Africa/Tunis" }), { size: 7.5, gray: .5 });
+  showPdf(new Blob([await p.bytes()], { type: "application/pdf" }), `Caisse-${r.from}-${r.to}.pdf`); }
+
+// ---------- monthly report (Outils) ----------
+async function monthReport() { const m = ($("mr_month") || {}).value; if (!m) return toast("Choose a month");
+  try { const r = await api("/reports/monthly?month=" + m), a = r.this, b = r.prev, p = new Pdf(), L = 15, R = 195; let y = 20;
+    const mname = s => new Date(s + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    p.text(L, y, SHOP.name, { bold: true, size: 10 }); p.text(R, y, "RAPPORT MENSUEL", { bold: true, size: 14, align: "right" }); y += 5; p.text(L, y, SHOP.line + " · Tél : " + SHOP.tel, { size: 8.5 }); p.text(R, y, mname(m), { bold: true, size: 11, align: "right" }); y += 14;
+    const pct = (x, z) => z ? ((x - z) / Math.abs(z) * 100).toFixed(0).replace(/^(?!-)/, "+") + " %" : "—";
+    const rows = [["Ventes (nombre)", a.sales_count, b.sales_count, 0], ["Chiffre d'affaires TTC", a.revenue, b.revenue, 1], ["Marge brute", a.margin, b.margin, 1], ["Encaissé (caisse)", a.cash, b.cash, 1], ["Réparations livrées", a.repairs_count, b.repairs_count, 0],
+      ["Réparations (montant)", a.repairs, b.repairs, 1], ["Paiements de facilités", a.instalments, b.instalments, 1], ["Retours / ventes annulées", a.refunds_count, b.refunds_count, 0], ["Téléphones achetés", a.bought_count, b.bought_count, 0], ["Valeur des achats", a.bought_value, b.bought_value, 1]];
+    p.rect(L, y - 4.3, R - L, 6, { fill: .9 }); [[L + 1.5, "Indicateur", "left"], [125, mname(m)], [160, mname(r.prev.month)], [R - 1.5, "Évolution"]].forEach(([x, l, al]) => p.text(x, y, l, { bold: true, size: 8.5, align: al || "right" })); y += 6.5;
+    rows.forEach(([l, x, z, money]) => { const f = v => money ? fmtM(mil(v)) : String(v); p.text(L + 1.5, y, l, { size: 9 }); p.text(125, y, f(x), { size: 9, bold: true, align: "right" }); p.text(160, y, f(z), { size: 9, align: "right" }); p.text(R - 1.5, y, pct(x, z), { size: 9, align: "right" }); p.line(L, y + 1.8, R, y + 1.8, .2); y += 5.8; });
+    if (a.no_price) { y += 2; p.text(L, y, `Attention : ${a.no_price} vente(s) sans prix ce mois-ci (comptées 0).`, { size: 8.5, gray: .35 }); y += 4; }
+    y += 8; p.text(L, y, "Modèles les plus vendus", { bold: true, size: 10.5 }); y += 6;
+    (a.top_models.length ? a.top_models : [{ model: "—", count: 0, revenue: 0 }]).forEach((t, k) => { p.text(L + 1.5, y, `${k + 1}. ${t.model}`, { size: 9 }); p.text(150, y, `${t.count} vendu${t.count > 1 ? "s" : ""}`, { size: 9, align: "right" }); p.text(R - 1.5, y, fmtM(mil(t.revenue)) + " TND", { size: 9, align: "right" }); y += 5.2; });
+    y += 8; p.text(L, y, "Stock aujourd'hui", { bold: true, size: 10.5 }); y += 6;
+    [["Téléphones en stock", r.stock.count], ["Valeur du stock (prix d'achat)", fmtM(mil(r.stock.value)) + " TND"], ["Stock lent (30 jours et plus)", r.stock.slow], ["Parallèles à vérifier sur Sajalni", r.stock.to_check]].forEach(([l, v]) => { p.text(L + 1.5, y, l, { size: 9 }); p.text(R - 1.5, y, String(v), { size: 9, bold: true, align: "right" }); y += 5.2; });
+    p.text(L, 287, "Édité le " + new Date().toLocaleString("fr-FR", { timeZone: "Africa/Tunis" }), { size: 7.5, gray: .5 });
+    showPdf(new Blob([await p.bytes()], { type: "application/pdf" }), `Rapport-${m}.pdf`); } catch (e) { toast(e.message); } }
+
+// ---------- Sauvegardes ----------
+const BK_PHONE = "21698151001";   // backups are shared to this WhatsApp number
+async function backupsPage() { $("v").innerHTML = '<div class="card sk"></div>';
+  let last = {}, hist = { items: [] }; try { [last, hist] = await Promise.all([api("/backup/last"), api("/activity?kind=backup&page_size=10")]); } catch {}
+  const days = last.created_at ? Math.floor((Date.now() - new Date(last.created_at)) / 864e5) : null;
+  $("v").innerHTML = `<div class="narrow-h"><h2>Backups</h2><small>All your data (phones, sales, invoices, customers, repairs, instalments, suppliers) in one small file.</small></div>
+  <div class="card narrow bk"><div class="bk-st ${days == null || days > 7 ? "warn" : "ok"}"><span class="k-ic ${days == null || days > 7 ? "warn" : "ok"}">{{${days == null || days > 7 ? "alert" : "check_circle"}}}</span><div><b>${days == null ? tx("No backup yet") : days === 0 ? tx("Last backup: today") : `${tx("Last backup:")} ${days} ${tx("days ago")}`}</b><small>${last.created_at ? fdate(last.created_at) : tx("Make one now and keep it somewhere safe.")}</small></div></div>
+  <button class="pill lg" onclick="doBackup()">{{download}} Create a backup now</button>
+  <p class="mut bk-help">The file is sent to WhatsApp <b>+216 98 151 001</b>: on a phone, choose WhatsApp then the contact; on a computer, the file is downloaded and WhatsApp opens: attach the file to the message. Make a backup at least once a week.</p>
+  ${hist.items.length ? `<h4 class="df-h">Last backups</h4><table class="tbl flat mini">${hist.items.map(a => `<tr><td>${fdate(a.created_at)}</td><td><small>${esc(a.summary || "")}</small></td></tr>`).join("")}</table>` : ""}</div>`; }
+async function doBackup() { try { const data = await api("/backup"), name = `smartstock-sauvegarde-${today()}.json.gz`;
+    let blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+    if (typeof CompressionStream !== "undefined") blob = new Blob([await new Response(blob.stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()], { type: "application/gzip" });
+    const file = new File([blob], typeof CompressionStream !== "undefined" ? name : name.replace(/\.gz$/, ""), { type: blob.type }), size = (blob.size / 1024).toFixed(0) + " KB", msg = `Sauvegarde SmartStock du ${dFR(today())} (${size})`;
+    toast(`Backup ready (${size})`, true);
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: msg, text: msg }); } catch {} }
+    else { const a = document.createElement("a"), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+      setTimeout(() => window.open(`https://wa.me/${BK_PHONE}?text=${encodeURIComponent(msg + " — fichier joint : " + file.name)}`, "_blank", "noopener"), 600); }
+    setTimeout(() => { if (page === "backups") backupsPage(); }, 800); } catch (e) { toast(e.message); } }
+
+// ---------- Activité (account menu) ----------
+const AC = { page: 1, k: "" };
+const ACT = { "device.create": "Phone added", "device.update": "Phone edited", "device.delete": "Phone deleted", "device.status": "Phone status changed", "device.sajalni": "Sajalni changed", "tasjil.check": "Sajalni check",
+  "sale.create": "Phone sold", "sale.update": "Sale corrected", "sale.cancel": "Sale cancelled", "repair.create": "Repair received", "repair.update": "Repair edited", "repair.status": "Repair status", "repair.delete": "Repair deleted",
+  "facture.create": "Invoice created", "devis.create": "Quote created", "devis.delete": "Quote deleted", "customer.create": "Customer added", "customer.update": "Customer edited", "customer.delete": "Customer deleted",
+  "instalment.create": "Instalment plan created", "instalment.pay": "Instalment payment", "instalment.unpay": "Instalment payment removed", "instalment.delete": "Instalment plan deleted",
+  "supplier.pay": "Supplier payment", "supplier.unpay": "Supplier payment removed", "backup.create": "Backup created" };
+const ACK = [["", "All"], ["device", "Phones"], ["sale", "Sales"], ["tasjil", "Sajalni"], ["facture", "Invoices"], ["repair", "Repairs"], ["customer", "Customers"], ["instalment", "Instalments"], ["supplier", "Suppliers"], ["backup", "Backups"]];
+function activityPage() { $("v").innerHTML = `<div class="card"><div class="bar"><div class="seg act-seg">${ACK.map(([k, l]) => `<button type="button" class="pill ${AC.k === k ? "on" : "g"}" onclick="AC.k='${k}';AC.page=1;activityPage()">${l}</button>`).join("")}</div></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>When</th><th>What</th><th>Details</th><th>Who</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div class="pager" id="pg"></div></div>`; acLoad(); }
+async function acLoad() { const size = psize("activity"), p = new URLSearchParams({ page: AC.page, page_size: size }); if (AC.k) p.set("kind", AC.k);
+  try { const r = await api("/activity?" + p);
+    $("tb").innerHTML = r.items.map(a => `<tr><td><small>${fdate(a.created_at)}</small></td><td><b>${esc(tx(ACT[a.action] || a.action))}</b></td><td><small>${esc(a.summary || "")}</small></td><td><small>${esc(a.email || "—")}</small></td>
+      <td>${a.entity_type === "device" ? `<button class="ico" title="History" aria-label="History" onclick="hist('${esc(a.entity_id)}')">{{clock}}</button>` : ""}</td></tr>`).join("") || emptyRow(5, "activity", "Nothing yet", "Actions in the app will show here.");
+    $("pg").innerHTML = pager("activity", AC, r.total, acLoad); } catch (e) { toast(e.message); } }
 
 // ---------- Tasjil Sajalni ----------
-let TJ = { d: [], last: {}, f: "all" };
-const stt = x => ((TJ.last[x.id] || {}).result_status || x.sajalni_status) || "a_verifier", grp = s => ["bloque", "non_autorise"].includes(s) ? "bloque" : s === "autorise" ? "autorise" : s === "enregistre_temporairement" ? "temp" : "a_verifier";
+let TJ = { last: {}, rows: [] };
+const TJG = [["a_verifier", "search", "To check", "warn"], ["autorise", "check_circle", "Authorised", "ok"], ["non_autorise", "ban", "Not authorised", "bad"]];
 const openSajalni = () => window.open("https://sajalni.tn", "_blank", "noopener");
-async function tasjilPage() { $("v").innerHTML = '<div class="card sk"></div>'; try { const [r, l] = await Promise.all([api("/devices?status=in_stock&category=parallele&page_size=50"), api("/tasjil/last")]); TJ.d = r.items; TJ.last = l; tjRender(); } catch (e) { toast(e.message); } }
-function tjRender() { const c = k => TJ.d.filter(x => grp(stt(x)) === k).length;
-  $("v").innerHTML = `<div class="bento" style="margin-bottom:14px">${[["a_verifier", "search", "To check", ""], ["autorise", "check_circle", "Authorised", "ok"], ["temp", "hourglass", "Temporarily registered", "warn"], ["bloque", "ban", "Blocked", "bad"]].map(([k, n, l, t]) => `<div class="card"><small class="mut"><span>${l}</span><span class="k-ic ${t}">{{${n}}}</span></small><div class="big">${c(k)}</div></div>`).join("")}</div>
-  <div class="bar"><div class="seg">${[["all", "All"], ["a_verifier", "To check"], ["autorise", "Authorised"], ["bloque", "Blocked"]].map(([k, l]) => `<button class="pill ${TJ.f === k ? "on" : "g"}" onclick="TJ.f='${k}';tjRender()">${l}</button>`).join("")}</div><button class="pill" style="margin-left:auto" onclick="openSajalni()">{{external}} Open sajalni.tn</button></div>
-  <div class="tj">${TJ.d.map((x, i) => [x, i]).filter(([x]) => TJ.f === "all" || grp(stt(x)) === TJ.f).map(([x, i]) => `<div class="card"><div class="row"><b>${esc(x.model || "—")}</b>${badge(stt(x))}</div><small>${esc(x.supplier_name || "—")} · ${fmt(x.expected_sale_price)}</small>
-  <div class="imei"><code>${esc(x.imei1 || x.serial_number || "—")}</code><button class="ico" title="Copy IMEI" aria-label="Copy IMEI" onclick="copy('${esc(x.imei1 || "")}',this)">{{copy}}</button></div><small>${TJ.last[x.id] ? fdate(TJ.last[x.id].checked_at) : "—"}</small>
-  <div class="acts" style="margin-top:10px"><button class="pill" onclick="checkSaj(${i})">{{external}} Check on Sajalni</button></div></div>`).join("")}</div>`; }
-function checkSaj(i) { const x = TJ.d[i]; openSajalni(); copy(x.imei1 || x.serial_number || ""); toast("IMEI copied. Paste it on Sajalni, then record the result.", true);
-  setTimeout(() => modal(`<h3>${esc(x.model || "—")}</h3><select id="rs">${Object.entries(RES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select><input id="rsrc" value="Official site (manual)"><input id="rmsg" placeholder="Reference / message (optional)"><button class="pill" onclick="saveCheck('${x.id}')">Record result</button>`), 400); }
-async function saveCheck(id) { try { await api(`/devices/${id}/tasjil-checks`, { method: "POST", body: JSON.stringify({ result_status: $("rs").value, source: $("rsrc").value, message: $("rmsg").value }) }); closeModal(); toast("Saved", true); tasjilPage(); } catch (e) { toast(e.message); } }
+function tasjilPage() { const st = L.tasjil; if (!["a_verifier", "autorise", "non_autorise", "all"].includes(st.f)) st.f = "a_verifier";
+  $("v").innerHTML = `<div class="tj-cards">${TJG.map(([k, n, l, t]) => `<button type="button" class="card tj-card ${t}${st.f === k ? " on" : ""}" aria-pressed="${st.f === k}" onclick="tjSet('${k}')"><span class="k-ic ${t}">{{${n}}}</span><span class="tj-l">${l}</span><b class="big" id="tjn_${k}">…</b></button>`).join("")}</div>
+  <div class="card"><div class="bar"><div class="srch">{{search}}<input class="grow" aria-label="Search" placeholder="Search IMEI, S/N, model…" value="${esc(st.q)}" oninput="clearTimeout(window.tq);window.tq=setTimeout(()=>{L.tasjil.q=this.value;L.tasjil.page=1;tjLoad()},250)"></div>
+  <button type="button" class="pill ${st.f === "all" ? "on" : "g"}" onclick="tjSet('all')">All phones</button>${fButton("tasjil")}<button type="button" class="pill" onclick="openSajalni()">{{external}} Open sajalni.tn</button></div>${fPanel("tasjil")}
+  <div class="scroll"><table class="tbl"><thead><tr><th>Phone</th><th>IMEI / S/N</th><th>Type &amp; supplier</th><th>Sajalni</th><th>Last check</th><th></th></tr></thead><tbody id="tb"><tr><td colspan="6">…</td></tr></tbody></table></div><div class="pager" id="pg"></div></div>`;
+  tjLoad(); }
+function tjSet(k) { L.tasjil.f = k; L.tasjil.page = 1; tasjilPage(); }
+async function tjLoad() { if (page === "tools") return tlLoad(); const st = L.tasjil, size = psize("tasjil"), p = new URLSearchParams({ status: "in_stock", sajalni: st.f, page: st.page, page_size: size }); if (st.q) p.set("q", st.q); if (st.cat) p.set("category", st.cat); if (st.model) p.set("model", st.model); if (st.supplier) p.set("supplier", st.supplier); try { localStorage.setItem("L_tasjil", JSON.stringify(st)); } catch {} fillOpts("tasjil");
+  try { const [r, c, last] = await Promise.all([api("/devices?" + p), api("/tasjil/summary"), api("/tasjil/last")]), pages = Math.max(1, Math.ceil(r.total / size)); if (st.page > pages) { st.page = pages; return tjLoad(); }
+    for (const [k] of TJG) { const e = $("tjn_" + k); if (e) e.textContent = c[k] ?? 0; }
+    TJ.last = last || {}; TJ.rows = r.items;
+    $("tb").innerHTML = r.items.map(tjRow).join("") || `<tr><td colspan="6"><div class="empty">{{shield}}<b>${st.q || nFilters("tasjil") ? "No phone matches" : "No phone in this list"}</b><small>${st.q || nFilters("tasjil") ? "Change or clear the filters." : "Nothing to do here."}</small></div></td></tr>`;
+    $("pg").innerHTML = pager("tasjil", st, r.total, tjLoad);
+  } catch (e) { toast(e.message); } }
+const sajOf = x => sj(x.sajalni_status) || "a_verifier";
+function tjRow(x, i) { const s = sajOf(x), lc = TJ.last[x.id], code = x.imei1 || x.serial_number || "";
+  const set = (k, n, l, c) => s === (k || "a_verifier") ? "" : `<button type="button" class="ico ${c}" title="${l}" aria-label="${l}" onclick="tjQuick(${i},'${k}')">{{${n}}}</button>`;
+  return `<tr><td><b>${esc(x.model || "—")}</b><br><small>${esc(specs(x))}${swatch(x.color)}</small></td>
+  <td><div class="imei-c"><code>${esc(code || "—")}</code>${code ? `<button type="button" class="ico sm" title="Copy IMEI" aria-label="Copy IMEI" onclick="copy('${esc(code)}',this)">{{copy}}</button>` : ""}</div><small>S/N ${esc(x.serial_number || "—")}</small></td>
+  <td><b class="t-${x.category}">${CAT[x.category]}</b><br><small>${esc(x.supplier_name || "—")}</small></td>
+  <td>${badge(s)}</td><td><small>${lc ? fdate(lc.checked_at) : "Never"}</small></td>
+  <td><div class="acts"><button type="button" class="pill w" onclick="checkSaj(${i})">{{external}} Check</button>${set("autorise", "check_circle", "Mark as authorised", "ok")}${set("non_autorise", "ban", "Mark as not authorised", "danger")}${set("", "undo", "Back to To check", "")}<button type="button" class="ico" title="History" aria-label="History" onclick="hist('${x.id}')">{{clock}}</button></div></td></tr>`; }
+async function tjQuick(i, k) { const x = TJ.rows[i]; try { await api(`/devices/${x.id}/sajalni`, { method: "PATCH", body: JSON.stringify({ sajalni_status: k || null }) }); toast(`${x.model || "Phone"}: ${RES[k || "a_verifier"]}`, true); tjLoad(); } catch (e) { toast(e.message); } }
+function checkSaj(i) { const x = TJ.rows[i]; openSajalni(); copy(x.imei1 || x.serial_number || ""); toast("IMEI copied. Paste it on Sajalni, then record the result.", true);
+  setTimeout(() => modal(`<h3>{{shield}} ${esc(x.model || "—")}</h3><p class="mut">Sajalni result for <code>${esc(x.imei1 || x.serial_number || "—")}</code></p>
+  <div class="tj-res">${[["autorise", "check_circle", "Authorised", "ok"], ["non_autorise", "ban", "Not authorised", "bad"], ["a_verifier", "search", "Still to check", "warn"]].map(([k, n, l, t]) => `<button type="button" class="tj-opt ${t}" onclick="saveCheck('${x.id}','${k}')">{{${n}}}<span>${l}</span></button>`).join("")}</div>
+  <input id="rmsg" aria-label="Reference" placeholder="Reference / message (optional)"><button type="button" class="pill g" onclick="closeModal()">Cancel</button>`), 400); }
+async function saveCheck(id, k) { try { await api(`/devices/${id}/tasjil-checks`, { method: "POST", body: JSON.stringify({ result_status: k, source: "Official site (manual)", message: ($("rmsg") || {}).value || null }) }); closeModal(); toast("Saved", true); tjLoad(); } catch (e) { toast(e.message); } }
 
 // ---------- history, status change, tools (alerts, repair list, exports) ----------
 const FN = { stock: "stock", sales: "ventes", tasjil: "tasjil" };
 const hist = async id => { try { const h = await api(`/devices/${id}/history`); modal(`<h3>{{clock}} History</h3>${h.map(x => `<p class="hist"><small>${fdate(x.at)}</small><br>${esc(x.text)}</p>`).join("") || '<p class="mut">No history yet</p>'}<button class="pill g" onclick="closeModal()">Close</button>`); } catch (e) { toast(e.message); } };
 const statusForm = id => modal(`<h3>{{sliders}} Change status</h3><select id="st"><option value="in_stock">Back to stock</option><option value="repair">Repair list</option><option value="defective">Defective</option></select><input id="sr" placeholder="Reason (required)"><button class="pill" onclick="saveStatus('${id}')">Save</button>`);
 async function saveStatus(id) { try { await api(`/devices/${id}/status`, { method: "POST", body: JSON.stringify({ status: $("st").value, reason: $("sr").value }) }); closeModal(); toast("Saved", true); shell(); } catch (e) { toast(e.message); } }
-async function toolsPage() { $("v").innerHTML = '<div class="card sk"></div>';
-  try { const [a, r, d] = await Promise.all([api("/alerts?days=30"), api("/devices?status=repair&page_size=50"), api("/devices?status=defective&page_size=50")]);
-    const sec = (t, arr, f) => `<h3 class="sec-h">${t} <span class="cnt">${arr.length}</span></h3><div class="tj">${arr.map(x => `<div class="card tool-card"><b>${esc(x.model || "—")}</b> <small>${CAT[x.category]}</small><br><code>${esc(x.imei1 || x.serial_number || "—")}</code><br><small>${f(x)}</small><div class="acts" style="margin-top:8px"><button class="ico" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" onclick="statusForm('${x.id}')">{{sliders}}</button></div></div>`).join("") || '<small class="mut">Nothing here</small>'}</div>`;
-    $("v").innerHTML = sec("{{search}} Parallel phones never checked", a.never, () => "") + sec("{{hourglass}} Old or unclear Sajalni checks", a.old, () => "") + sec("{{clock}} Slow movers (30+ days in stock)", a.slow, x => x.days + " days in stock")
-      + sec("{{wrench}} Repair list", r.items, x => esc(x.owner_name || x.status_reason || "")) + sec("{{x_circle}} Defective", d.items, x => esc(x.status_reason || ""))
-      + `<h3 class="sec-h">{{download}} Exports</h3><div class="exports">${["stock", "sales", "tasjil"].map(k => `<div class="card lift"><div class="dev"><span class="d-ic">{{download}}</span><div><b>${FN[k]}</b><small>${FN[k]}.csv · PDF</small></div></div><div class="acts"><button class="pill g" onclick="exportCsv('${k}')">{{download}} CSV</button><button class="pill g" onclick="exportPrint('${k}')">{{printer}} PDF</button></div></div>`).join("")}</div>`;
+// ---------- Outils: the tools (exports) on top, then 5 lists; one tap on a card = its list (same list system as the other pages) ----------
+const TL = { f: "to_check", page: 1, q: "" };
+const TLG = [["to_check", "search", "Parallel phones never checked", "warn"], ["old", "hourglass", "Old Sajalni checks (30+ days)", "info"], ["slow", "clock", "Slow movers (30+ days in stock)", ""], ["repair", "wrench", "Repair list", "info"], ["defective", "x_circle", "Defective", "bad"]];
+function toolsPage() { if (!TLG.some(g => g[0] === TL.f)) TL.f = "to_check"; const saj = TL.f === "to_check" || TL.f === "old";
+  $("v").innerHTML = `<div class="exports"><div class="card"><div class="dev"><span class="d-ic">{{trend}}</span><div><b>Monthly report</b><small>PDF · sales, margin, cash, top models</small></div></div><div class="acts"><input type="month" id="mr_month" aria-label="Month" value="${today().slice(0, 7)}"><button class="pill g" onclick="monthReport()">{{printer}} PDF</button></div></div>${["stock", "sales", "tasjil"].map(k => `<div class="card"><div class="dev"><span class="d-ic">{{download}}</span><div><b>Export ${FN[k]}</b><small>${FN[k]}.csv · PDF</small></div></div><div class="acts"><button class="pill g" onclick="exportCsv('${k}')">{{download}} CSV</button><button class="pill g" onclick="exportPrint('${k}')">{{printer}} PDF</button></div></div>`).join("")}</div>
+  <div class="tl-cards">${TLG.map(([k, n, l, t]) => `<button type="button" class="card tj-card ${t}${TL.f === k ? " on" : ""}" aria-pressed="${TL.f === k}" onclick="tlSet('${k}')"><span class="k-ic ${t}">{{${n}}}</span><span class="tj-l">${l}</span><b class="big" id="tln_${k}">…</b></button>`).join("")}</div>
+  <div class="card"><div class="bar"><div class="srch">{{search}}<input class="grow" aria-label="Search" placeholder="Search IMEI, S/N, model…" value="${esc(TL.q)}" oninput="clearTimeout(window.tq);window.tq=setTimeout(()=>{TL.q=this.value;TL.page=1;tlLoad()},250)"></div>
+  ${saj ? `<button type="button" class="pill" onclick="openSajalni()">{{external}} Open sajalni.tn</button>` : ""}</div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Phone</th><th>IMEI / S/N</th><th>Type &amp; supplier</th><th>Sajalni</th><th>${saj ? "Last check" : "Price"}</th><th></th></tr></thead><tbody id="tb"><tr><td colspan="6">…</td></tr></tbody></table></div><div class="pager" id="pg"></div></div>`;
+  tlLoad(); }
+function tlSet(k) { TL.f = k; TL.page = 1; toolsPage(); }
+async function tlLoad() { const size = psize("tools"), f = TL.f, saj = f === "to_check" || f === "old";
+  try { const [a, rc, dc] = await Promise.all([api("/alerts?days=30"), api("/devices?status=repair&page_size=1"), api("/devices?status=defective&page_size=1")]);
+    const n = { to_check: (a.to_check || []).length, old: (a.old || []).length, slow: (a.slow || []).length, repair: rc.total, defective: dc.total };
+    for (const [k] of TLG) { const e = $("tln_" + k); if (e) e.textContent = n[k] ?? 0; }
+    let items, total;
+    if (f === "old" || f === "slow") { const q = TL.q.trim().toLowerCase(); let arr = a[f] || [];   // lists worked out by the server's notifications: paged here
+      if (q) arr = arr.filter(x => [x.model, x.imei1, x.imei2, x.serial_number, x.supplier_name].some(v => String(v || "").toLowerCase().includes(q)));
+      total = arr.length; const pages = Math.max(1, Math.ceil(total / size)); if (TL.page > pages) TL.page = pages; items = arr.slice((TL.page - 1) * size, TL.page * size);
+    } else { const p = new URLSearchParams({ page: TL.page, page_size: size }); if (f === "to_check") { p.set("status", "in_stock"); p.set("sajalni", "a_verifier"); } else p.set("status", f); if (TL.q) p.set("q", TL.q);
+      const r = await api("/devices?" + p), pages = Math.max(1, Math.ceil(r.total / size)); if (TL.page > pages) { TL.page = pages; return tlLoad(); } items = r.items; total = r.total; }
+    if (saj) { TJ.last = await api("/tasjil/last").catch(() => ({})); TJ.rows = items; } else ROWS.stock = items;   // the same row buttons as the Sajalni and Stock pages
+    $("tb").innerHTML = items.map((x, i) => saj ? tjRow(x, i) : row(x, i, "stock")).join("")
+      || `<tr><td colspan="6"><div class="empty">{{check_circle}}<b>${TL.q ? "No phone matches" : "Nothing here"}</b><small>${TL.q ? "Change or clear the search." : "Nothing to do in this list."}</small></div></td></tr>`;
+    $("pg").innerHTML = pager("tools", TL, total, tlLoad);
   } catch (e) { toast(e.message); } }
 async function exportRows(k) { const r = await api("/export/" + k); if (!r.length) throw new Error("Nothing to export"); return r; }
 async function exportCsv(k) { try { const r = await exportRows(k), h = Object.keys(r[0]), q = (v, c) => /imei|serial/.test(c) && v ? `="${v}"` : `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -369,17 +889,17 @@ function toggleLang() { LANG = LANG === "fr" ? "en" : "fr"; try { localStorage.s
 document.documentElement.lang = LANG;
 
 // ---------- v6: repair tickets, warranty lookup, notifications, quick search, accent colour ----------
-let ACC = localStorage.getItem("acc3") || "#8b7cff";
+let ACC = localStorage.getItem("acc3") || "#F26B1F";
 function setAccent(c) { ACC = c; document.documentElement.style.setProperty("--ac", c); try { localStorage.setItem("acc3", c); } catch {} }
 setAccent(ACC);
 const dshort = s => s ? new Date(s).toLocaleDateString("fr-FR", { timeZone: "Africa/Tunis" }) : "—";
-const RS = { received: "Received", in_repair: "In repair", ready: "Ready", delivered: "Delivered" }, RNEXT = { received: "in_repair", in_repair: "ready", ready: "delivered" }, RP = { page: 1, q: "", status: "", from: "", to: "" };
+const RS = { received: "Received", in_repair: "In repair", ready: "Ready", delivered: "Delivered" }, RNEXT = { received: "in_repair", in_repair: "ready", ready: "delivered" }, RP = { page: 1, q: "", status: "", from: "", to: "" }; L.repairs = RP;
 function repairsPage() {
   $("v").innerHTML = `<div class="card"><div class="bar"><div class="srch">{{search}}<input class="grow" aria-label="Search" placeholder="Search owner, phone, model, IMEI…" value="${esc(RP.q)}" oninput="clearTimeout(window.tr);window.tr=setTimeout(()=>{RP.q=this.value;RP.page=1;loadRepairs()},250)"></div>
-  <input type="date" value="${RP.from}" onchange="RP.from=this.value;RP.page=1;loadRepairs()"><input type="date" value="${RP.to}" onchange="RP.to=this.value;RP.page=1;loadRepairs()"><button class="pill" onclick="repairForm()">{{plus}} New repair</button></div>
+  ${fButton("repairs")}<button class="pill" onclick="repairForm()">{{plus}} New repair</button></div>${fPanel("repairs")}
   <div class="seg" id="rchips" style="margin-bottom:14px"></div><div class="scroll"><table class="tbl"><thead><tr><th>Owner</th><th>Phone</th><th>Repair</th><th>Price</th><th>Dates</th><th>Status</th><th></th></tr></thead><tbody id="rb"></tbody></table></div><div class="pager" id="rpg"></div></div>`; loadRepairs(); }
-async function loadRepairs() { const p = new URLSearchParams({ page: RP.page, page_size: 10 }); if (RP.status) p.set("status", RP.status); if (RP.q) p.set("q", RP.q); if (RP.from) p.set("date_from", RP.from); if (RP.to) p.set("date_to", RP.to);
-  try { const [r, c] = await Promise.all([api("/repairs?" + p), api("/repairs/counts")]), pages = Math.max(1, Math.ceil(r.total / 10)); if (RP.page > pages) { RP.page = pages; return loadRepairs(); }
+async function loadRepairs() { const size = psize("repairs"), p = new URLSearchParams({ page: RP.page, page_size: size }); if (RP.status) p.set("status", RP.status); if (RP.q) p.set("q", RP.q); if (RP.from) p.set("date_from", RP.from); if (RP.to) p.set("date_to", RP.to);
+  try { const [r, c] = await Promise.all([api("/repairs?" + p), api("/repairs/counts")]), pages = Math.max(1, Math.ceil(r.total / size)); if (RP.page > pages) { RP.page = pages; return loadRepairs(); }
     ROWS.repairs = r.items;
     $("rchips").innerHTML = [["", "All"], ...Object.entries(RS)].map(([k, l]) => `<button class="pill ${RP.status === k ? "on" : "g"}" onclick="RP.status='${k}';RP.page=1;loadRepairs()">${l} ${k ? c[k] || 0 : c.all || 0}</button>`).join("");
     $("rb").innerHTML = r.items.map((x, i) => `<tr><td><b>${esc(x.owner_name)}</b><br><small>${esc(x.owner_phone || "—")}</small></td><td><b>${esc(x.model || "—")}</b><br><small>${x.imei1 ? esc(x.imei1) : ""}${swatch(x.color)}</small></td><td>${esc(x.issue || "—")}</td>
@@ -387,7 +907,7 @@ async function loadRepairs() { const p = new URLSearchParams({ page: RP.page, pa
       <td><div class="acts">${RNEXT[x.status] ? `<button class="pill w" title="Next step" onclick="repairNext('${x.id}','${RNEXT[x.status]}')">{{arrow_right}} ${RS[RNEXT[x.status]]}</button>` : ""}<button class="ico" title="Edit" onclick="repairForm(${i})">{{pencil}}</button>
       <button class="ico" title="Receipt" onclick="repairReceipt(${i})">{{receipt}}</button><button class="ico" title="WhatsApp" onclick="repairWa(${i})">{{message}}</button><button class="ico danger" title="Delete" onclick="repairDel('${x.id}')">{{trash}}</button></div></td></tr>`).join("")
       || '<tr><td colspan="7"><div class="empty">{{wrench}}<b>No repairs here</b><small>Add the first repair with the button above.</small></div></td></tr>';
-    $("rpg").innerHTML = `<button class="pill g" ${RP.page <= 1 ? "disabled" : ""} onclick="RP.page--;loadRepairs()">{{arrow_left}}</button><span>Page ${RP.page} / ${pages} · ${r.total}</span><button class="pill g" ${RP.page >= pages ? "disabled" : ""} onclick="RP.page++;loadRepairs()">{{arrow_right}}</button>`;
+    $("rpg").innerHTML = pager("repairs", RP, r.total, loadRepairs);
   } catch (e) { toast(e.message); } }
 function repairForm(i) { const x = i === undefined ? { status: "received" } : ROWS.repairs[i], today = new Date().toISOString().slice(0, 10), d = s => s ? String(s).slice(0, 10) : "";
   modal(`<h3>${x.id ? "Edit repair" : "New repair"}</h3><form class="grid2" onsubmit="saveRepair(event,'${x.id || ""}')" onkeydown="if(/imei|serial/.test(event.target.id))scanEnter(event)">
@@ -421,11 +941,11 @@ async function findWarranty() { try { const d = await api("/warranty/" + encodeU
 } catch (e) { $("wr").innerHTML = ""; toast(e.message); } }
 
 // ---------- notification bell ----------
-function updateBell() { const a = window.BELL, b = $("bellN"); if (!a || !b) return; const n = ["blocked", "never", "old", "slow", "warranty"].reduce((t, k) => t + (a[k] || []).length, 0); b.textContent = n; b.style.display = n ? "grid" : "none"; }
+function updateBell() { const a = window.BELL, b = $("bellN"); if (!a || !b) return; const n = ["blocked", "to_check", "slow", "warranty"].reduce((t, k) => t + (a[k] || []).length, 0); b.textContent = n; b.style.display = n ? "grid" : "none"; }
 async function loadBell() { try { window.BELL = await api("/alerts?days=30"); window.bellAt = Date.now(); updateBell(); } catch {} }
 function bellOpen() { const a = window.BELL || {};
-  modal(`<h3>Notifications</h3>${[["ban", "Blocked phones in stock", a.blocked, "tasjil"], ["search", "Parallel phones never checked", a.never, "tasjil"], ["hourglass", "Old or unclear Sajalni checks", a.old, "tasjil"], ["clock", "Slow movers (30+ days)", a.slow, "tools"], ["award", "Warranties ending within 30 days", a.warranty, "warranty"]]
-    .map(([n, t, arr, pg]) => `<button class="notif ${(arr || []).length ? "hot" : ""}" onclick="closeModal();go('${pg}')"><i class="n-ic">{{${n}}}</i><span>${t}</span><b>${(arr || []).length}</b></button>`).join("")}<button class="pill g" onclick="closeModal()">Close</button>`); }
+  modal(`<h3>Notifications</h3>${[["ban", "Not authorised phones in stock", a.blocked, "tasjil", "non_autorise"], ["search", "Parallel phones to check on Sajalni", a.to_check, "tasjil", "a_verifier"], ["clock", "Slow movers (30+ days)", a.slow, "tools"], ["award", "Warranties ending within 30 days", a.warranty, "warranty"]]
+    .map(([n, t, arr, pg, f]) => `<button class="notif ${(arr || []).length ? "hot" : ""}" onclick="closeModal();${f ? `L.tasjil.f='${f}';L.tasjil.page=1;` : ""}go('${pg}')"><i class="n-ic">{{${n}}}</i><span>${t}</span><b>${(arr || []).length}</b></button>`).join("")}<button class="pill g" onclick="closeModal()">Close</button>`); }
 
 // ---------- quick search (Ctrl+K) ----------
 function quick() { modal(`<div class="qk">{{search}}<input id="qk" aria-label="Search" placeholder="Search a page, IMEI, model, owner…" autocomplete="off"></div><div id="qr"></div>`); const inp = $("qk"); inp.focus();
@@ -438,7 +958,7 @@ function quick() { modal(`<div class="qk">{{search}}<input id="qk" aria-label="S
   const items = () => [...$("qr").querySelectorAll(".qi")];   // keyboard: Enter opens the first result, arrows move
   inp.onkeydown = e => { const it = items(); if (e.key === "Enter" && it[0]) { e.preventDefault(); it[0].click(); } if (e.key === "ArrowDown" && it[0]) { e.preventDefault(); it[0].focus(); } };
   $("qr").onkeydown = e => { const it = items(), i = it.indexOf(document.activeElement); if (e.key === "ArrowDown") { e.preventDefault(); (it[i + 1] || it[0]).focus(); } if (e.key === "ArrowUp") { e.preventDefault(); i <= 0 ? inp.focus() : it[i - 1].focus(); } }; }
-function quickOpen(code, status) { const k = status === "sold" ? "sold" : "stock"; L[k].q = code; L[k].page = 1; if (k === "stock") L.stock.cat = ""; go(k); }
+function quickOpen(code, status) { const k = status === "sold" ? "sold" : "stock"; L[k].q = code; L[k].page = 1; if (k === "stock") Object.assign(L.stock, { cat: "", model: "" }); go(k); }
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (authed) quick(); }
   if (e.key === "Escape") { if ($("scan")) stopScan(); else if ($("menu")) closeMenu(); else if ($("modal")) closeModal(); else closeSide(); } });
 Object.assign(FR, { "Repairs": "Réparations", "Warranty": "Garantie", "New repair": "Nouvelle réparation", "Owner": "Propriétaire", "Repair": "Réparation", "Dates": "Dates", "Status": "Statut", "Received": "Reçu", "In repair": "En réparation", "Ready": "Prêt", "Delivered": "Livré",
@@ -452,8 +972,8 @@ let LB = null, LBt = 0; document.addEventListener("click", e => { const b = e.ta
 async function api(path, opts = {}) { const get = !opts.method || opts.method === "GET";
   if (get) { const c = _C.get(path); if (c && Date.now() - c.t < 20000) return c.v; } else _C.clear();
   const btn = !get && LB && Date.now() - LBt < 1500 && document.contains(LB) ? LB : null; if (btn) btn.classList.add("is-loading");
-  try { const v = await apiRaw(path, opts); if (get) _C.set(path, { t: Date.now(), v }); return v; } finally { if (!get) _C.clear(); if (btn) btn.classList.remove("is-loading"); } }   // a write also empties the cache AFTER it finishes
-function renderPage() { ({ dash, stock: () => list("stock"), sold: () => list("sold"), add: addPage, sell: () => sellPage(arg), tasjil: tasjilPage, tools: toolsPage, repairs: repairsPage, warranty: warrantyPage })[page](); }
+  try { const v = await apiRaw(path, opts); if (get) _C.set(path, { t: Date.now(), v }); else setTimeout(loadBell, 50); return v; } finally { if (!get) _C.clear(); if (btn) btn.classList.remove("is-loading"); } }   // a write also empties the cache AFTER it finishes
+function renderPage() { ({ dash, stock: () => list("stock"), sold: () => list("sold"), add: addPage, sell: () => sellPage(arg), tasjil: tasjilPage, tools: toolsPage, repairs: repairsPage, warranty: warrantyPage, billing: billingPage, customers: customersPage, suppliers: suppliersPage, instalments: instalmentsPage, cash: cashPage, backups: backupsPage, activity: activityPage })[page](); }
 // big libraries are loaded only when needed (and in idle time), not at startup
 const ZX_URL = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js", QR_URL = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const lib = (name, url, ready) => ready() ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = url; s.onload = ok; s.onerror = () => no(new Error("could not load " + name)); document.head.appendChild(s); });
@@ -471,13 +991,69 @@ async function checkSystem() { try { const r = await api("/system/check"); if (!
   window.SYS = `<div class="alert"><span><b>The database needs an update.</b> In Supabase, open SQL Editor and run migration${r.migrations_to_run.length > 1 ? "s" : ""} <b>${r.migrations_to_run.join(", ")}</b> (files in <code>database/migrations</code>), then reload. Missing: ${r.missing.map(m => esc(m.table + "." + m.column)).join(", ")}</span></div>`;
   if ($("sysbar")) $("sysbar").innerHTML = window.SYS; } catch {} }
 
+RX.push([/^Buy: (.*)$/, "Achat : $1"], [/^Margin: (.*)$/, "Marge : $1"]);
+RX.push([/^Sajalni result for$/, "Résultat Sajalni pour"]);
+RX.push([/^All models \((\d+)\)$/, "Tous les modèles ($1)"], [/^All suppliers \((\d+)\)$/, "Tous les fournisseurs ($1)"], [/^All sellers \((\d+)\)$/, "Tous les vendeurs ($1)"]);
 RX.push([/^Good morning, (.*)$/, "Bonjour, $1"], [/^Good afternoon, (.*)$/, "Bon après-midi, $1"], [/^Good evening, (.*)$/, "Bonsoir, $1"]);
 Object.assign(FR, { "Stock": "Stock", "Sales, last 7 days": "Ventes des 7 derniers jours", "Stock value": "Valeur du stock", "Phones sold": "Téléphones vendus", "in stock": "en stock", "Here is what is happening in your shop": "Voici ce qui se passe dans votre boutique" });
 Object.assign(FR, { "Overview": "Vue d'ensemble", "Inventory": "Inventaire", "Sales": "Ventes", "Verification": "Vérification", "Workshop": "Atelier", "Language": "Langue", "Theme": "Thème", "Dark": "Sombre", "Light": "Clair",
   "Lite mode (faster)": "Mode léger (plus rapide)", "Accent colour": "Couleur d'accent", "Search phones, IMEI, owners…": "Rechercher téléphones, IMEI, clients…", "At purchase price": "Au prix d'achat", "Recorded sales": "Ventes enregistrées", "Last 7 days": "7 derniers jours",
-  "of revenue": "du chiffre d'affaires", "View all": "Tout voir", "No sales yet": "Aucune vente", "Sales you record will show here.": "Vos ventes apparaîtront ici.", "Add a phone": "Ajouter un téléphone", "Sell a phone": "Vendre un téléphone", "Warranty check": "Vérification de garantie",
+  "of revenue": "du CA", "View all": "Tout voir", "No sales yet": "Aucune vente", "Sales you record will show here.": "Vos ventes apparaîtront ici.", "Add a phone": "Ajouter un téléphone", "Sell a phone": "Vendre un téléphone", "Warranty check": "Vérification de garantie",
   "Scan the barcode or type the IMEI, then fill in the details.": "Scannez le code-barres ou saisissez l'IMEI, puis complétez les détails.", "Scan or type the IMEI or serial number to find it.": "Scannez ou saisissez l'IMEI ou le N° de série.", "Phone: 1 year · Battery: 3 months from the sale date.": "Téléphone : 1 an · Batterie : 3 mois à partir de la vente.",
   "Delete": "Supprimer", "Confirm": "Confirmer", "Are you sure?": "Êtes-vous sûr ?", "Delete this phone?": "Supprimer ce téléphone ?", "Delete this repair?": "Supprimer cette réparation ?", "Sell anyway?": "Vendre quand même ?", "Sell anyway": "Vendre quand même", "No sale price was entered.": "Aucun prix de vente saisi.",
   "This repair ticket will be deleted.": "Ce ticket de réparation sera supprimé.", "Exports": "Exports", "No history yet": "Aucun historique", "Email": "E-mail", "Account menu": "Menu du compte", "Open menu": "Ouvrir le menu", "Collapse sidebar": "Réduire le menu", "View": "Voir", "Edit": "Modifier", "Copy IMEI": "Copier l'IMEI", "From": "Du", "To": "Au" });
 Object.assign(FR, { "Home": "Accueil", "More": "Plus" });
+Object.assign(FR, { "To do": "À faire", "To check on Sajalni": "À vérifier sur Sajalni", "Not authorised in stock": "Non autorisés en stock", "Repairs ready": "Réparations prêtes à rendre", "Warranties ending soon": "Garanties qui finissent bientôt", "Value": "Valeur" });
+Object.assign(FR, { "Suppliers": "Fournisseurs", "Customers": "Clients", "Cash register": "Caisse", "Instalments": "Facilités", "Backups": "Sauvegardes", "Activity": "Activité", "Finance": "Finances", "Data": "Données", "Settings": "Paramètres",
+  "Edit the sale (price, client)": "Modifier la vente (prix, client)", "Cancel the sale (return)": "Annuler la vente (retour)", "Add the price": "Ajouter le prix", "Sale price TND": "Prix de vente TND", "Save": "Enregistrer",
+  "Cancel this sale?": "Annuler cette vente ?", "no price": "sans prix", "The sale stops counting in revenue, margin, warranty and the cash register (refund on today's date). If the sale has an invoice, a credit note (avoir) is made.": "La vente ne compte plus dans le chiffre d'affaires, la marge, la garantie et la caisse (remboursement à la date d'aujourd'hui). Si la vente a une facture, un avoir est créé.",
+  "Reason *": "Motif *", "e.g. Customer returned the phone": "ex. Le client a rendu le téléphone", "The phone goes back to": "Le téléphone retourne en", "Stock (it can be sold again)": "Stock (il pourra être revendu)", "Cancel the sale": "Annuler la vente", "Enter the reason.": "Saisissez le motif.",
+  "Sale cancelled": "Vente annulée", "Price": "Prix", "Only sales without a price": "Seulement les ventes sans prix", "Sales without a price": "Ventes sans prix", "No backup yet": "Aucune sauvegarde",
+  "Sell on instalments (facilité)": "Vendre en facilité", "Deposit TND": "Acompte TND", "Number of months": "Nombre de mois", "Client phone": "Téléphone du client", "First due date": "Première échéance", "Sale recorded on instalments": "Vente enregistrée en facilité",
+  "Instalments: enter the price, the client, the months, and a deposit smaller than the price": "Facilité : saisissez le prix, le client, les mois et un acompte inférieur au prix",
+  "Search name, phone, MF…": "Rechercher nom, téléphone, MF…", "New customer": "Nouveau client", "Customer": "Client", "History": "Historique", "Edit": "Modifier", "Delete": "Supprimer", "No customer matches": "Aucun client trouvé", "No customer yet": "Aucun client",
+  "Customers are added here, or automatically when you make an invoice.": "Les clients s'ajoutent ici, ou automatiquement quand vous faites une facture.", "Edit customer": "Modifier le client", "Name *": "Nom *", "Notes": "Notes", "Delete this customer?": "Supprimer ce client ?",
+  "Phones bought": "Téléphones achetés", "Invoices and quotes": "Factures et devis", "Repairs": "Réparations", "Cancelled": "Annulée", "Closed": "Terminée", "In progress": "En cours",
+  "Bought (purchase value)": "Achats (valeur)", "Margin on sold phones": "Marge sur les vendus", "Paid to suppliers": "Payé aux fournisseurs", "Still owed": "Reste à payer", "Search a supplier…": "Rechercher un fournisseur…", "Record a payment": "Enregistrer un paiement",
+  "Supplier": "Fournisseur", "In stock / sold": "En stock / vendus", "Margin": "Marge", "Paid": "Payé", "Details": "Détails", "No supplier": "Aucun fournisseur", "Suppliers come from the phones you add (field Supplier).": "Les fournisseurs viennent des téléphones ajoutés (champ Fournisseur).",
+  "Payment to a supplier": "Paiement à un fournisseur", "Supplier *": "Fournisseur *", "Amount TND *": "Montant TND *", "Note": "Note", "Save the payment": "Enregistrer le paiement", "Enter the supplier and the amount.": "Saisissez le fournisseur et le montant.", "Payments": "Paiements", "Phones": "Téléphones", "Delete this payment?": "Supprimer ce paiement ?", "In stock": "En stock",
+  "Late": "En retard", "Paid / closed": "Payées / terminées", "To collect": "À encaisser", "Search client, phone, product…": "Rechercher client, téléphone, produit…", "All": "Toutes", "New instalment plan": "Nouvelle facilité", "Next due": "Prochaine échéance", "Payment": "Paiement",
+  "WhatsApp reminder": "Rappel WhatsApp", "No instalment plan here": "Aucune facilité ici", "Sell on instalments from the Sell page, or create a plan with the button above.": "Vendez en facilité depuis la page Vendre, ou créez une facilité avec le bouton ci-dessus.",
+  "Product *": "Produit *", "Total TND *": "Total TND *", "Number of months *": "Nombre de mois *", "Create the plan": "Créer la facilité", "Monthly payment:": "Mensualité :", "Enter the client, the product, the total and the months.": "Saisissez le client, le produit, le total et les mois.",
+  "The deposit must be smaller than the total": "L'acompte doit être inférieur au total", "Remaining": "Reste", "Enter the amount.": "Saisissez le montant.", "Total": "Total", "Deposit": "Acompte", "Schedule": "Échéancier", "To pay": "À payer", "Delete this plan?": "Supprimer cette facilité ?",
+  "Last 7 days": "7 derniers jours", "Custom dates": "Dates personnalisées", "Money received: sales, repairs, instalment payments — minus refunds.": "Argent encaissé : ventes, réparations, paiements de facilités — moins les remboursements.", "From": "Du", "To": "Au", "Show": "Afficher",
+  "Day": "Jour", "Sales": "Ventes", "Refunds": "Remboursements", "refunds": "remboursements", "Total received": "Total encaissé", "No money received in this period": "Aucun encaissement sur cette période", "Choose another period.": "Choisissez une autre période.",
+  "Monthly report": "Rapport mensuel", "PDF · sales, margin, cash, top models": "PDF · ventes, marge, caisse, meilleurs modèles", "Choose a month": "Choisissez un mois",
+  "All your data (phones, sales, invoices, customers, repairs, instalments, suppliers) in one small file.": "Toutes vos données (téléphones, ventes, factures, clients, réparations, facilités, fournisseurs) dans un petit fichier.",
+  "Last backup: today": "Dernière sauvegarde : aujourd'hui", "Last backup:": "Dernière sauvegarde :", "days ago": "jours", "Make one now and keep it somewhere safe.": "Faites-en une maintenant et gardez-la en lieu sûr.", "Create a backup now": "Créer une sauvegarde maintenant",
+  "Last backups": "Dernières sauvegardes", "Credit notes": "Avoirs", "No credit note": "Aucun avoir",
+  "When": "Quand", "What": "Quoi", "Who": "Qui", "Sajalni": "Sajalni", "Nothing yet": "Rien pour l'instant", "Actions in the app will show here.": "Les actions faites dans l'application s'affichent ici.",
+  "Phone added": "Téléphone ajouté", "Phone edited": "Téléphone modifié", "Phone deleted": "Téléphone supprimé", "Phone status changed": "Statut du téléphone changé", "Sajalni changed": "Sajalni modifié", "Sajalni check": "Vérification Sajalni", "Phone sold": "Téléphone vendu",
+  "Sale corrected": "Vente corrigée", "Repair received": "Réparation reçue", "Repair edited": "Réparation modifiée", "Repair status": "Statut de réparation", "Repair deleted": "Réparation supprimée", "Invoice created": "Facture créée", "Quote created": "Devis créé", "Quote deleted": "Devis supprimé",
+  "Customer added": "Client ajouté", "Customer edited": "Client modifié", "Customer deleted": "Client supprimé", "Instalment plan created": "Facilité créée", "Instalment payment": "Paiement de facilité", "Instalment payment removed": "Paiement de facilité supprimé", "Instalment plan deleted": "Facilité supprimée",
+  "Supplier payment": "Paiement fournisseur", "Supplier payment removed": "Paiement fournisseur supprimé", "Backup created": "Sauvegarde créée" });
+RX.push([/^Last backup (\d+) days ago$/, "Dernière sauvegarde il y a $1 jours"], [/^Backup ready \((.*) KB\)$/, "Sauvegarde prête ($1 Ko)"], [/^Sale cancelled · credit note (AV\d+)$/, "Vente annulée · avoir $1"], [/^Payment · (.*)$/, "Paiement · $1"],
+  [/^(\d+) sales$/, "$1 ventes"], [/^(\d+) repairs$/, "$1 réparations"], [/^(\d+) payments(.*)$/, "$1 paiements$2"], [/^(.*) TND · (\d+) months$/, "$1 TND · $2 mois"], [/^Remaining (.*) TND$/, "Reste $1 TND"], [/^(.*) TND · (\d+) days late$/, "$1 TND · $2 jours de retard"],
+  [/^Last purchase (.*)$/, "Dernier achat $1"], [/^(.*) TND · (\d+) without price$/, "$1 TND · $2 sans prix"], [/^Sold (.*)$/, "Vendu $1"], [/^Still owed: (.*)$/, "Reste à payer : $1"]);
+Object.assign(FR, { "Parallel phones never checked": "Parallèles jamais vérifiés", "Old Sajalni checks (30+ days)": "Vérifications anciennes (30 j+)", "Slow movers (30+ days in stock)": "Stock lent (30 jours et plus)", "Repair list": "Liste de réparation", "Defective": "Défectueux",
+  "Nothing here": "Rien ici", "Nothing to do in this list.": "Rien à faire dans cette liste." });
+RX.push([/^(\d+) days in stock$/, "$1 jours en stock"], [/^Export (.*)$/, "Export $1"]);
+Object.assign(FR, { "Billing": "Facturation", "Invoices": "Factures", "Quotes": "Devis", "New invoice": "Nouvelle facture", "New quote": "Nouveau devis", "Number": "Numéro", "Client": "Client", "Products": "Produits", "Total TTC": "Total TTC",
+  "Open the PDF": "Ouvrir le PDF", "Duplicate": "Dupliquer", "Convert to invoice": "Transformer en facture", "Search client or number…": "Rechercher un client ou un numéro…", "No quote yet": "Aucun devis", "No invoice yet": "Aucune facture",
+  "Nothing matches": "Aucun résultat", "Create the first one with the button above.": "Créez le premier avec le bouton ci-dessus.", "Client name *": "Nom du client *", "Phone": "Téléphone", "MF (tax number)": "MF (matricule fiscal)", "Address": "Adresse",
+  "prices TTC (VAT included)": "prix TTC (TVA incluse)", "Add a line": "Ajouter une ligne", "Product": "Produit", "Product (e.g. Câble USB-C 1 m)": "Produit (ex. Câble USB-C 1 m)", "Quantity": "Quantité", "Unit price TTC": "Prix unitaire TTC", "Price TTC": "Prix TTC",
+  "Remove the line": "Supprimer la ligne", "Qty": "Qté", "Total": "Total", "Add the timbre fiscal (1,000 TND) to the total": "Ajouter le timbre fiscal (1,000 TND) au total", "Conditions": "Conditions", "Additional information": "Informations additionnelles",
+  "Generate the quote": "Générer le devis", "Generate the invoice": "Générer la facture", "Enter the client name.": "Saisissez le nom du client.", "Add at least one product.": "Ajoutez au moins un produit.", "Delete this quote?": "Supprimer ce devis ?",
+  "Timbre fiscal": "Timbre fiscal", "Total HT": "Total HT" });
+RX.push([/^Invoice (T\d+)$/, "Facture $1"], [/^Invoice from quote (DV\d+)$/, "Facture depuis le devis $1"], [/^Line (\d+): enter the product and its price\.$/, "Ligne $1 : saisissez le produit et son prix."],
+  [/^(Invoice|Quote) ((?:T|DV)\d+) saved \((.*) KB\)$/, (m, k, n, z) => `${k === "Quote" ? "Devis" : "Facture"} ${n} enregistré${k === "Quote" ? "" : "e"} (${z} Ko)`], [/^Quote ((?:DV)\d+) for (.*) will be deleted\.$/, "Le devis $1 de $2 sera supprimé."]);
+Object.assign(FR, { "Invoice": "Facture", "Print anyway?": "Imprimer quand même ?", "Print": "Imprimer", "This sale has no price: the invoice amounts will be empty.": "Cette vente n'a pas de prix : les montants de la facture seront vides.", "Invoice number missing: run database migration 009 in Supabase": "Numéro de facture manquant : exécutez la migration 009 dans Supabase" });
+Object.assign(FR, { "Slow movers (30+ days)": "Stock lent (30 jours et plus)", "Warranties ending within 30 days": "Garanties qui finissent dans 30 jours", "Today": "Aujourd'hui", "7 days": "7 jours", "30 days": "30 jours", "This month": "Ce mois", "This year": "Cette année", "Period": "Période", "Supplier": "Fournisseur", "All suppliers": "Tous les fournisseurs", "Seller": "Vendeur", "All sellers": "Tous les vendeurs", "All statuses": "Tous les statuts", "Received": "Reçu le", "Sajalni": "Sajalni",
+  "Search IMEI, S/N, model…": "Rechercher IMEI, S/N, modèle…", "Authorised": "Autorisés", "Not authorised": "Non autorisés", "All phones": "Tous les téléphones", "Last check": "Dernière vérification", "Never": "Jamais", "Check": "Vérifier",
+  "Mark as authorised": "Marquer autorisé", "Mark as not authorised": "Marquer non autorisé", "Back to To check": "Remettre à vérifier", "Still to check": "Toujours à vérifier",
+  "No phone in this list": "Aucun téléphone dans cette liste", "Nothing to do here.": "Rien à faire ici.", "Change or clear the search.": "Modifiez ou effacez la recherche.",
+  "Not authorised phones in stock": "Téléphones non autorisés en stock", "Parallel phones to check on Sajalni": "Téléphones parallèles à vérifier sur Sajalni",
+  "Per page": "Par page", "Previous page": "Page précédente", "Next page": "Page suivante", "Sajalni: to check": "Sajalni : à vérifier", "Reference / message (optional)": "Référence / message (facultatif)" });
+Object.assign(FR, { "Filters": "Filtres", "Type": "Type", "Model": "Modèle", "All models": "Tous les modèles", "Purchase date": "Date d'achat", "Sale date": "Date de vente", "Clear filters": "Effacer les filtres",
+  "No phone matches": "Aucun téléphone trouvé", "Change or clear the filters.": "Modifiez ou effacez les filtres." });
 boot();

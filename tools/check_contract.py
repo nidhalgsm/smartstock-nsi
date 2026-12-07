@@ -19,7 +19,7 @@ body = re.search(r"const body = \{(.*?)\};", js, re.S).group(1); keys = re.finda
 bad += [f"frontend sends {k} not accepted by DeviceIn" for k in keys if k not in fields]
 sale = re.search(r'api\("/sales", \{ method: "POST", body: JSON.stringify\(\{(.*?)\}\)', js, re.S).group(1)
 bad += [f"frontend sale field {k} unknown" for k in re.findall(r"(\w+):", sale) if k not in re.findall(r"^    (\w+):", sch.split("class SaleIn")[1], re.M)]
-rpc = set(re.findall(r'"(p_\w+)"', R("backend", "app", "api", "v1", "sales.py"))); fn = set(re.findall(r"\b(p_\w+) ", re.search(r"function sell_device\((.*?)\)", sql).group(1)))
+rpc = set(re.findall(r'"(p_\w+)"', re.search(r'rpc\("sell_device", \{(.*?)\}\)', R("backend", "app", "api", "v1", "sales.py"), re.S).group(1))); fn = set(re.findall(r"\b(p_\w+) ", re.search(r"function sell_device\((.*?)\)", sql).group(1)))
 if rpc != fn: bad.append(f"sell_device params differ: {rpc ^ fn}")
 mig = "".join(open(f).read() for f in sorted(glob.glob(f"{root}/database/migrations/*.sql")))
 for c in ("sajalni_status", "color", "ram", "rom", "owner_name", "is_repair", "status_reason", "client_name"):
@@ -35,7 +35,7 @@ print("\n".join(e) if e else "ICONS OK"); rc = 1 if (e or rc) else 0
 
 # --- a property handler that returns an expression (x.onclick = e => a && b()) returns false -> the browser CANCELS the click/key (dead Save button)
 bad_h = re.findall(r"\.on[a-z]+\s*=\s*(?:\(\w*\)|\w+)\s*=>\s*[^{;\n]*&&[^;\n]*;", js)
-css = R("frontend", "styles.css"); used = set()
+css = R("frontend", "styles.css") + "".join(re.findall(r"<style>(.*?)</style>", js, re.S)); used = set()  # + styles of printed pages (invoice)
 for m in re.findall(r'class="([^"]+)"', js):
     if "${" in m and "}" not in m: continue
     used |= {c for c in m.split() if re.fullmatch(r"[a-z][\w-]*", c)}

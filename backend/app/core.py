@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     supabase_url: str
     supabase_service_key: str
     cors_origins: str = "http://localhost:5500"
+    allowed_emails: str = ""  # e.g. "nidhalgsm2025@gmail.com": only these accounts can use the app (empty = any account)
     model_config = {"env_file": ".env"}
 
 
@@ -34,13 +35,20 @@ def current_user(authorization: str = Header(None)):
             raise ValueError
     except Exception:
         raise HTTPException(401, "Invalid or expired session")
+    allowed = {e.strip().lower() for e in settings.allowed_emails.split(",") if e.strip()}
+    if allowed and (res.user.email or "").lower() not in allowed:
+        raise HTTPException(403, "This account is not allowed to use SmartStock")
     if len(_USERS) > 200:
         _USERS.clear()
     _USERS[token] = (time.time() + 120, res.user)
     return res.user
 
 
+ALERTS = {}  # notifications (bell) cache: emptied by every write, so the bell is always up to date
+
+
 def audit(user, action, entity_type, entity_id, summary=""):
+    ALERTS.clear()
     row = {"user_id": user.id, "action": action, "entity_type": entity_type, "entity_id": str(entity_id), "summary": summary}
 
     def run():  # written in the background: the user does not wait for it
@@ -61,7 +69,7 @@ def apply_search(qry, q):
 
 
 def paged(qry, page, page_size):
-    page, page_size = max(1, page), min(max(1, page_size), 50)
+    page, page_size = max(1, page), min(max(1, page_size), 100)
     start = (page - 1) * page_size
     try:
         r = qry.range(start, start + page_size - 1).execute()
