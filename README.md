@@ -118,3 +118,49 @@ To change an image: replace it in `design/` and run `python tools/build_assets.p
 * **Outils → Rapport mensuel (PDF):** month vs previous month, top models, stock today.
 * **Activité** (account menu): who did what and when, by type.
 * Database: run **`011_customers_cash_suppliers_instalments.sql`** (after 009 and 010). `index.html` uses `?v=20`; `/health` shows `"version": "v16"`.
+
+## v20 — French by default, backups to WhatsApp, duplicate models, Print button
+- **Language**: the app opens in French (English stays in the profile menu).
+- **Sauvegardes** (the page was blank: its card shared the CSS class `.bk` with the login drawing, now `.bkp`):
+  - *Télécharger*: the backup file goes to Downloads.
+  - *Envoyer sur WhatsApp*: phone = share menu; computer = file downloaded + WhatsApp Web opens on +216 98 151 001.
+  - *Envoi automatique*: the server stores the file in a private Supabase Storage bucket `backups` (kept 60 days)
+    and sends a WhatsApp text with a 7-day download link through CallMeBot (free, text only, personal use).
+  - Setup once: on the WhatsApp phone, activate CallMeBot (see callmebot.com) to get an apikey; on Render add
+    `CALLMEBOT_APIKEY`, `BACKUP_CRON_KEY` (a long secret word), optional `WHATSAPP_PHONE` (default +21698151001).
+  - Every Sunday 21:00: `.github/workflows/backup.yml`; GitHub secrets `BACKUP_URL` = `https://smartphone-manager.onrender.com/api/v1/backup/cron`, `BACKUP_KEY` = the same secret word.
+- **Modèles en double** (Outils): "Honor play20c" with 4/64 and "Honor play20c 4/64" are one model. The name and the RAM/ROM
+  are read together; one click renames every phone (stock and sold) to one name with its RAM/ROM ("Honor play20c 4/64").
+  New and edited phones are saved with that name automatically. Name/RAM-ROM mismatches are listed to check, never merged.
+- **Imprimer**: Facturation rows, the invoice of a sold phone, and after saving a facture/devis/avoir: sends the document
+  straight to the printer (no PDF saved). On a phone it opens the PDF to print from its menu.
+- No new SQL migration.
+
+## v21 — Backup as Excel + more ways to send it
+- **Télécharger Excel**: one `.xlsx` file, one sheet per list: Résumé, Stock, Ventes, Tous les téléphones, Factures, Clients,
+  Réparations, Facilités, Paiements facilités, Fournisseurs, Paiements fournisseurs, Sajalni (French headers, filters,
+  prices in TND, colour names). *Copie technique (JSON)* keeps the exact data for a database restore.
+- **Automatic sending** (button + every Sunday): the Excel file is stored in Supabase Storage (60 days, with its JSON copy)
+  and sent to every channel set up on Render:
+  - `TEXTMEBOT_APIKEY` — TextMeBot, 1 $/month: message + the Excel file in WhatsApp (+216 98 151 001).
+  - `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` — free: the Excel file in Telegram.
+  - `CALLMEBOT_APIKEY` — free, text with the download link (their bot is often full).
+- New Python package `openpyxl` (requirements.txt): Render installs it on the next deploy.
+
+## v22 — WhatsApp: you choose the contact
+- **Envoyer sur WhatsApp** prepares the Excel backup, then **Ouvrir WhatsApp** opens WhatsApp's contact list:
+  choose anyone and send. Phone: the Excel file itself is attached (share menu). Computer: browsers cannot attach a file
+  to WhatsApp, so the message carries a 7-day download link (`POST /backup/link`, file kept 60 days in Supabase Storage).
+- The automatic-sending block (TextMeBot / Telegram / CallMeBot) is removed from the page: no apikey needed.
+  The weekly GitHub job now does nothing unless its secrets exist.
+
+## v23 — TVA au choix, factures déclarées, suppression, sections, RAM/ROM
+- **TVA** (nouvelle facture/devis): 19 % (taux normal), 13 % (taux intermédiaire), 7 % (taux réduit), 0 % (exonéré) or a custom
+  rate with its own comment. Prices stay TTC: HT = TTC ÷ (1 + taux). The PDF shows the rate in the table and "TVA appliquée : 7 % (taux réduit)".
+- **Type de facture**: Normale (T series, automatic) or Déclarée (number typed by hand, e.g. 2026/045, unique). Filter by type in Facturation.
+- **Supprimer**: quotes, and the LAST invoice of each series only (its number is given back: no hole). Invoices of a phone sale
+  and credit notes cannot be deleted (cancel the sale instead).
+- **Sections** (profile menu): switch Fournisseurs and the Clients list off/on, saved for every device.
+- **Stock / Vendus / Sajalni / Tableau de bord**: name, RAM/ROM and colour on one line ("Vivo y05e  4/64 Go ●"); RAM and ROM filters.
+- Excel backup: Factures sheet has the invoice type, manual number and VAT rate.
+- **Migration 012** (`database/migrations/012_invoice_vat_declared_settings.sql`). Deploy guide: `DEPLOY.md`.

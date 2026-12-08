@@ -30,4 +30,4 @@ for r in (devices.router, sales.router, dashboard.router, extras.router, repairs
 
 @app.get("/health")
 def health():
-    return {"ok": True, "version": "v16"}
+    return {"ok": True, "version": "v18"}

@@ -11,6 +11,12 @@ class Settings(BaseSettings):
     supabase_service_key: str
     cors_origins: str = "http://localhost:5500"
     allowed_emails: str = ""  # e.g. "nidhalgsm2025@gmail.com": only these accounts can use the app (empty = any account)
+    whatsapp_phone: str = "+21698151001"  # backups are announced to this WhatsApp number
+    textmebot_apikey: str = ""  # TextMeBot ($1/month): the Excel file itself arrives in WhatsApp
+    callmebot_apikey: str = ""  # CallMeBot (free, text only): a WhatsApp message with the download link
+    telegram_bot_token: str = ""  # Telegram (free): the Excel file itself arrives in Telegram
+    telegram_chat_id: str = ""
+    backup_cron_key: str = ""  # secret of the weekly automatic backup (GitHub Actions); empty = schedule off
     model_config = {"env_file": ".env"}
 
 

@@ -59,7 +59,11 @@ const ICONS = {
   activity: `<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>`,
   stack: `<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>`,
   logo: `<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3M9.5 9.5l2 2 3.5-4"/>`,
-  contrast: `<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>`
+  contrast: `<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>`,
+  refresh: `<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>`,
+  send: `<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>`,
+  info: `<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>`,
+  merge: `<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/>`
 };
 const ic = n => ICONS[n] ? `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>` : "";
 // double-brace tokens in any HTML we render become icons
@@ -81,6 +85,18 @@ const cval = c => { const s = String(c).trim();
   const k = CN[s.toLowerCase()]; if (k) return k;
   if (/^[a-z ]+$/i.test(s) && typeof CSS !== "undefined" && CSS.supports("color", s)) return s;       // browser-known colour name
   return ""; };
+// "Vivo y05e 4/64" + fields 4/64 -> name "Vivo y05e", spec "4/64 Go" (shown once, after the name, on the same line)
+const RR_END = /\s*\(?\s*(\d{1,2})\s*(?:gb|go|g)?\s*(?:ram)?\s*[\/+\-]\s*(\d{2,4}|1\s*t[bo]?)\s*(?:gb|go|g)?\s*\)?\s*$/i;
+function devSplit(x) { let name = String(x.model || "").trim(), ram = +x.ram || 0, rom = +x.rom || 0; const m = name.match(RR_END);
+  if (m && m.index > 0) { const r = +m[1], o = /t/i.test(m[2]) ? 1024 : +m[2]; if ((!ram || ram === r) && (!rom || rom === o)) { name = name.slice(0, m.index).trim(); ram = ram || r; rom = rom || o; } }
+  const R2 = v => v === 1024 ? "1T" : v; return { name, spec: ram && rom ? `${ram}/${R2(rom)} Go` : rom ? `${R2(rom)} Go` : ram ? `${ram} Go RAM` : "" }; }
+const devLine = x => { const d = devSplit(x), tail = (d.spec ? `<span class="dsp">${d.spec}</span>` : "") + swatch(x.color);
+  return `<span class="dname"><b>${esc(d.name || "—")}</b>${tail ? ` <span class="dtail">${tail}</span>` : ""}</span>`; };   // RAM/ROM + colour never split
+// colour name in French for a colour saved as "#012f7b" (invoices, Excel)
+const CNAMES = { "Noir": "0A0A0C", "Blanc": "F7F7F5", "Gris": "8A8F98", "Gris foncé": "3A3A3C", "Argent": "C7CBD1", "Or": "D6B25E", "Rose doré": "E8B7A6", "Beige": "E8DCC4", "Bleu": "2F6FED", "Bleu marine": "1F3A5F", "Bleu ciel": "8FD0F0", "Bleu clair": "CFE8F3", "Turquoise": "30C9C0", "Vert": "2ECC71", "Vert foncé": "1E6B3A", "Vert menthe": "98E8C1", "Rouge": "E03A3A", "Bordeaux": "800020", "Rose": "FF6F91", "Violet": "7B3FBF", "Lavande": "C9B8F0", "Jaune": "F5D33B", "Orange": "F2862E", "Marron": "7B4A2A", "Titane": "8E8A84" };
+const cname = c => { const h = String(c || "").trim().replace(/^#/, ""); if (!/^[0-9a-f]{6}$/i.test(h)) return String(c || "").trim();
+  const rgb = v => [0, 2, 4].map(i => parseInt(v.slice(i, i + 2), 16)), a = rgb(h); let best = "", bd = 1e9;
+  for (const [n, v] of Object.entries(CNAMES)) { const b = rgb(v), dd = a.reduce((t, x, i) => t + (x - b[i]) ** 2, 0); if (dd < bd) { bd = dd; best = n; } } return best; };
 const swatch = c => { if (!c) return ""; const v = cval(c);
   return `<i class="cdot${v ? "" : " unk"}" style="${v ? "background:" + v : ""}" title="${esc(c)}" aria-label="${esc(c)}"></i>`; };
 const copy = (t, b) => { try { navigator.clipboard.writeText(t); } catch {}
@@ -138,7 +154,7 @@ function scanEnter(e) { if (e.key !== "Enter") return; e.preventDefault(); const
 let authed = null, session = null, page = "dash", arg = null;
 async function boot(s) {
   try { if (s === undefined) { const { data } = await sb.auth.getSession(); s = data.session; }
-    session = s; if (!!s === authed) return; authed = !!s; s ? shell() : login();
+    session = s; if (!!s === authed) return; authed = !!s; if (s) { shell(); loadFeat(); } else login();
   } catch (e) { $("app").innerHTML = `<div class="boot">Could not start: ${esc(e.message)} <a href="">Reload</a></div>`; }
 }
 // calling Supabase methods inside this callback can deadlock (blank page): defer and use the session it gives us
@@ -167,14 +183,21 @@ const NAV = [["dash", "{{dash}}", "Dashboard", "Overview"], ["stock", "{{box}}",
   ["cash", "{{wallet}}", "Cash register", "Finance"], ["instalments", "{{calendar}}", "Instalments", "Finance"],
   ["tasjil", "{{shield}}", "Tasjil Sajalni", "Verification"], ["repairs", "{{wrench}}", "Repairs", "Workshop"], ["tools", "{{toolbox}}", "Tools", "Workshop"],
   ["backups", "{{database}}", "Backups", "Data"], ["activity", "{{activity}}", "Activity", "Settings", true]];
+// sections the shop can switch off in the menu (saved on the server, so every PC / phone follows)
+let FEAT = (() => { try { return { suppliers: true, customers: true, ...JSON.parse(localStorage.getItem("feat") || "{}") }; } catch { return { suppliers: true, customers: true }; } })();
+const navOn = k => FEAT[k] !== false;
+async function loadFeat() { try { const r = await api("/system/settings"), was = JSON.stringify(FEAT); FEAT = { ...FEAT, ...r.features }; localStorage.setItem("feat", JSON.stringify(FEAT));
+    if (JSON.stringify(FEAT) !== was) { if (!navOn(page)) page = "dash"; shell(); } } catch {} }
+async function setFeat(k) { const v = !navOn(k); try { const r = await api("/system/settings", { method: "PUT", body: JSON.stringify({ [k]: v }) }); FEAT = { ...FEAT, ...r.features }; localStorage.setItem("feat", JSON.stringify(FEAT));
+    toast(`${tx(k === "suppliers" ? "Suppliers" : "Customers")} ${tx(v ? "switched on" : "switched off")}`, true); if (!navOn(page)) page = "dash"; closeMenu(true); shell(); } catch (e) { toast(e.message); } }
 const crumb = n => `SmartStock {{chev_right}} <span>${n[3]}</span>`;
-const go = (p, a = null) => { page = p; arg = a; if (!document.querySelector(".side") || !$("v")) return shell(); const n = NAV.find(n => n[0] === p);
+const go = (p, a = null) => { if (!navOn(p)) p = "dash"; page = p; arg = a; if (!document.querySelector(".side") || !$("v")) return shell(); const n = NAV.find(n => n[0] === p);
   document.querySelectorAll(".nav button").forEach(b => { const on = b.dataset.k === p; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
   $("ttl").textContent = tx(n[2]); $("crumb").innerHTML = crumb(n); moveInd(); closeSide(); renderPage(); window.scrollTo(0, 0); };
 let MINI = localStorage.getItem("side_mini") === "1";
 const meName = () => { const em = (session && session.user && session.user.email) || ""; return { em, nm: em.split("@")[0] || "User" }; };
 function shell() { const { em, nm } = meName(), n = NAV.find(n => n[0] === page); let sec = "";
-  const nav = NAV.filter(n => !n[4]).map(([k, e, l, s]) => (s !== sec ? (sec = s, `<p class="nav-sec">${s}</p>`) : "") + `<button class="${k === page ? "on" : ""}" ${k === page ? 'aria-current="page"' : ""} data-k="${k}" title="${l}" onclick="go('${k}')">${e}<em>${l}</em></button>`).join("");
+  const nav = NAV.filter(n => !n[4] && navOn(n[0])).map(([k, e, l, s]) => (s !== sec ? (sec = s, `<p class="nav-sec">${s}</p>`) : "") + `<button class="${k === page ? "on" : ""}" ${k === page ? 'aria-current="page"' : ""} data-k="${k}" title="${l}" onclick="go('${k}')">${e}<em>${l}</em></button>`).join("");
   $("app").innerHTML = `<div class="app ${MINI ? "mini" : ""}" id="shell"><aside class="side glass" aria-label="Main navigation"><div class="brand"><span class="mk">{{logo}}</span><div class="brand-t"><b>SmartStock</b><small>NSI · Tunis</small></div><button class="ico collapse" aria-label="Collapse sidebar" title="Collapse sidebar" onclick="toggleSide()">{{chev_left}}</button></div>
   <nav class="nav"><span class="nav-ind" id="navInd"></span>${nav}</nav>
   <div class="side-foot"><button class="me" onclick="profileMenu(this)" aria-label="Account menu" aria-haspopup="menu"><span class="av">${esc(nm.slice(0, 2))}</span><span class="me-t"><b>${esc(nm)}</b><small>${esc(em)}</small></span>{{chev_ud}}</button></div></aside>
@@ -205,6 +228,9 @@ function menuHtml() { const { em, nm } = meName(), dark = document.documentEleme
   <button class="mi" role="menuitem" onclick="toggleTheme();menuRefresh()">{{${dark ? "moon" : "sun"}}}<span>Theme</span><small>${dark ? "Dark" : "Light"}</small></button>
   <button class="mi" role="menuitemcheckbox" aria-checked="${LITE}" onclick="toggleLite();menuRefresh()">{{zap}}<span>Lite mode (faster)</span><i class="sw ${LITE ? "on" : ""}"></i></button>
   <label class="mi">{{palette}}<span>Accent colour</span><input type="color" id="acc" value="${ACC}" oninput="setAccent(this.value)" aria-label="Accent colour"></label>
+  <hr><p class="mi-h">Sections</p>
+  <button class="mi" role="menuitemcheckbox" aria-checked="${navOn("suppliers")}" onclick="setFeat('suppliers')">{{truck}}<span>Suppliers</span><i class="sw ${navOn("suppliers") ? "on" : ""}"></i></button>
+  <button class="mi" role="menuitemcheckbox" aria-checked="${navOn("customers")}" onclick="setFeat('customers')">{{users}}<span>Customers list</span><i class="sw ${navOn("customers") ? "on" : ""}"></i></button>
   <hr><button class="mi" role="menuitem" onclick="closeMenu(true);go('activity')">{{activity}}<span>Activity</span></button><button class="mi" role="menuitem" onclick="closeMenu(true);go('backups')">{{database}}<span>Backups</span></button>
   <hr><button class="mi danger" role="menuitem" onclick="closeMenu(true);sb.auth.signOut()">{{logout}}<span>Sign out</span></button>`; }
 function profileMenu(b) { if (closeMenu()) return; MB = b; const r = b.getBoundingClientRect(), m = document.createElement("div"), mw = 280; m.className = "menu"; m.id = "menu"; m.setAttribute("role", "menu"); m.innerHTML = menuHtml();
@@ -255,16 +281,17 @@ async function dash() { $("v").innerHTML = `<div class="kpis k4">${'<div class="
       <div class="chart-x">${days.map((d, i) => `<span>${i % every && i !== last ? "" : esc(d.l)}</span>`).join("")}</div></div>
     <div class="card s4 todo-card"><div class="card-h"><h3>To do</h3></div><div class="todo">${todo.map(([n, t, c, act, pre]) => `<button type="button" class="td ${c ? "hot" : ""}" onclick="${pre}${act}"><i class="td-ic">{{${n}}}</i><span>${t}</span><b>${c}</b></button>`).join("")}</div>
       <div class="stk-split"><div class="split"><i style="width:${s.tunisien / tot * 100}%;background:var(--info)"></i><i style="width:${s.parallele / tot * 100}%;background:var(--warn)"></i></div><small><b>Tunisien</b> ${s.tunisien} · <b>Parallèle</b> ${s.parallele}</small></div></div>
-    <div class="card s12"><div class="card-h"><h3>Latest sales</h3><button class="lnk" onclick="go('sold')">View all {{arrow_right}}</button></div><div class="scroll"><table class="tbl flat"><tbody>${sl.items.slice(0, 5).map(d => { const z = d.sale || {}; return `<tr><td><b>${esc(d.model || "—")}</b><br><small>${esc(specs(d))}</small></td><td class="hide-sm"><code>${esc(d.imei1 || d.serial_number || "")}</code></td><td class="hide-sm">${esc(z.client_name || "—")}<br><small>${fdate(z.sale_date)}</small></td><td style="text-align:right"><b class="pr">${fmt(z.sale_price)}</b></td></tr>`; }).join("") || `<tr><td><div class="empty">{{receipt}}<b>No sales yet</b><small>Sales you record will show here.</small></div></td></tr>`}</tbody></table></div></div></div>`;
+    <div class="card s12"><div class="card-h"><h3>Latest sales</h3><button class="lnk" onclick="go('sold')">View all {{arrow_right}}</button></div><div class="scroll"><table class="tbl flat"><tbody>${sl.items.slice(0, 5).map(d => { const z = d.sale || {}; return `<tr><td>${devLine(d)}</td><td class="hide-sm"><code>${esc(d.imei1 || d.serial_number || "")}</code></td><td class="hide-sm">${esc(z.client_name || "—")}<br><small>${fdate(z.sale_date)}</small></td><td style="text-align:right"><b class="pr">${fmt(z.sale_price)}</b></td></tr>`; }).join("") || `<tr><td><div class="empty">{{receipt}}<b>No sales yet</b><small>Sales you record will show here.</small></div></td></tr>`}</tbody></table></div></div></div>`;
     countUp(); } catch (e) { toast(e.message); } }
 // ---------- lists (stock + sold) ----------
-const L = { stock: { page: 1, q: "", cat: "", model: "", supplier: "", saj: "", from: "", to: "" }, sold: { page: 1, q: "", cat: "", model: "", seller: "", from: "", to: "", noprice: false }, tasjil: { page: 1, q: "", f: "a_verifier", cat: "", model: "", supplier: "" } }, ROWS = {};
+const L = { stock: { page: 1, q: "", cat: "", model: "", supplier: "", saj: "", from: "", to: "", ram: "", rom: "" }, sold: { page: 1, q: "", cat: "", model: "", seller: "", from: "", to: "", noprice: false, ram: "", rom: "" }, tasjil: { page: 1, q: "", f: "a_verifier", cat: "", model: "", supplier: "" } }, ROWS = {};
 for (const k of ["stock", "sold", "tasjil"]) { try { Object.assign(L[k], JSON.parse(localStorage.getItem("L_" + k) || "{}")); } catch {} }  // saved filters
 // ---------- filters: one "Filters" button opens a panel with every filter of the page ----------
 let FOPEN = false;
 // which filters each list has; the values live in L[kind] and are kept between visits
-const FSPEC = { stock: ["cat", "model", "supplier", "saj", "dates"], sold: ["cat", "model", "seller", "dates", "noprice"], tasjil: ["cat", "model", "supplier"], repairs: ["dates"] };
-const FKEYS = { noprice: ["noprice"], cat: ["cat"], model: ["model"], supplier: ["supplier"], seller: ["seller"], saj: ["saj"], dates: ["from", "to"] };
+const FSPEC = { stock: ["cat", "model", "ram", "rom", "supplier", "saj", "dates"], sold: ["cat", "model", "ram", "rom", "seller", "dates", "noprice"], tasjil: ["cat", "model", "supplier"], repairs: ["dates"] };
+const FKEYS = { noprice: ["noprice"], cat: ["cat"], model: ["model"], supplier: ["supplier"], seller: ["seller"], saj: ["saj"], dates: ["from", "to"], ram: ["ram"], rom: ["rom"], regime: ["regime"] };
+const RAMS = [2, 3, 4, 6, 8, 12, 16], ROMS = [32, 64, 128, 256, 512];
 const FSEL = { model: ["Model", "All models"], supplier: ["Supplier", "All suppliers"], seller: ["Seller", "All sellers"] };
 const DLABEL = { stock: "Purchase date", sold: "Sale date", repairs: "Received" };
 const FRELOAD = { stock: () => load("stock"), sold: () => load("sold"), tasjil: () => tjLoad(), repairs: () => loadRepairs() };
@@ -276,10 +303,13 @@ function fFields(kind) { const st = L[kind], n = nFilters(kind);
   const part = {
     cat: () => `<div class="fgrp wide"><span>Type</span><div class="seg">${types.map(([c, l]) => `<button type="button" class="pill ${(st.cat || "") === c ? "on" : "g"}" onclick="setF('${kind}','cat','${c}')">${l}</button>`).join("")}</div></div>`,
     saj: () => `<div class="fgrp"><span>Sajalni</span><select aria-label="Sajalni" onchange="setF('${kind}','saj',this.value)">${[["", "All statuses"], ["a_verifier", "To check"], ["autorise", "Authorised"], ["non_autorise", "Not authorised"]].map(([k, l]) => `<option value="${k}" ${(st.saj || "") === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>`,
+    ram: () => `<div class="fgrp sm"><span>RAM</span><select aria-label="RAM" onchange="setF('${kind}','ram',this.value)"><option value="">${tx("All")}</option>${RAMS.map(v => `<option value="${v}" ${String(st.ram) === String(v) ? "selected" : ""}>${v} Go</option>`).join("")}</select></div>`,
+    rom: () => `<div class="fgrp sm"><span>ROM</span><select aria-label="ROM" onchange="setF('${kind}','rom',this.value)"><option value="">${tx("All")}</option>${ROMS.map(v => `<option value="${v}" ${String(st.rom) === String(v) ? "selected" : ""}>${v} Go</option>`).join("")}</select></div>`,
+    regime: () => kind !== "billing" || BL.kind !== "facture" ? "" : `<div class="fgrp"><span>Invoice type</span><select aria-label="Invoice type" onchange="setF('${kind}','regime',this.value)">${[["", "All invoices"], ["normale", "Normal"], ["declaree", "Declared"]].map(([k, l]) => `<option value="${k}" ${(st.regime || "") === k ? "selected" : ""}>${tx(l)}</option>`).join("")}</select></div>`,
     noprice: () => `<div class="fgrp"><span>Price</span><label class="chk"><input type="checkbox" ${st.noprice ? "checked" : ""} onchange="setF('${kind}','noprice',this.checked)"><span>Only sales without a price</span></label></div>`,
     dates: () => `<div class="fgrp dgrp"><span>${DLABEL[kind]}</span><div class="fdates"><input type="date" aria-label="From date" title="From" value="${st.from || ""}" onchange="setF('${kind}','from',this.value)"><input type="date" aria-label="To date" title="To" value="${st.to || ""}" onchange="setF('${kind}','to',this.value)"></div></div>` };
   for (const f of Object.keys(FSEL)) part[f] = () => `<div class="fgrp"><span>${FSEL[f][0]}</span><select id="f_${f}" aria-label="${FSEL[f][0]}" onchange="setF('${kind}','${f}',this.value)"><option value="">${FSEL[f][1]}</option>${st[f] ? `<option value="${esc(st[f])}" selected>${esc(st[f])}</option>` : ""}</select></div>`;
-  return FSPEC[kind].map(f => part[f]()).join("") + `<div class="fact"><button type="button" class="pill g" id="fclr" ${n ? "" : "disabled"} onclick="clearF('${kind}')">{{x}} Clear filters</button></div>`; }
+  return FSPEC[kind].filter(f => f !== "supplier" || FEAT.suppliers).map(f => part[f]()).join("") + `<div class="fact"><button type="button" class="pill g" id="fclr" ${n ? "" : "disabled"} onclick="clearF('${kind}')">{{x}} Clear filters</button></div>`; }
 function toggleFilters() { FOPEN = !FOPEN; const p = $("fpanel"), b = $("fbtn"); if (p) p.hidden = !FOPEN; if (b) b.setAttribute("aria-expanded", FOPEN); }
 function setF(kind, k, v) { L[kind][k] = v; L[kind].page = 1; if (k === "cat") { const p = $("fpanel"); if (p) p.innerHTML = fFields(kind); } updF(kind); FRELOAD[kind](); }
 function clearF(kind) { for (const k of FSPEC[kind].flatMap(f => FKEYS[f])) L[kind][k] = ""; L[kind].page = 1; const p = $("fpanel"); if (p) p.innerHTML = fFields(kind); updF(kind); FRELOAD[kind](); }
@@ -311,13 +341,13 @@ function pgSize(k, v) { try { localStorage.setItem("PS_" + k, v); } catch {} con
 async function load(kind) { if (page === "tools") return tlLoad(); const st = L[kind], sold = kind === "sold", size = psize(kind), p = new URLSearchParams({ page: st.page, page_size: size }); try { localStorage.setItem("L_" + kind, JSON.stringify(st)); } catch {}
   if (!sold) { p.set("status", "in_stock"); if (st.cat === "repaired") p.set("is_repair", "true"); else if (st.cat) p.set("category", st.cat); }
   fillOpts(kind);   // name lists + counts follow every change (add / edit / delete / sell)
-  if (sold && st.cat) p.set("category", st.cat); if (st.model) p.set("model", st.model); if (!sold && st.supplier) p.set("supplier", st.supplier); if (!sold && st.saj) p.set("sajalni", st.saj); if (sold && st.seller) p.set("seller", st.seller); if (sold && st.noprice) p.set("no_price", "true"); if (st.q) p.set("q", st.q); if (st.from) p.set("date_from", st.from); if (st.to) p.set("date_to", st.to);
+  if (sold && st.cat) p.set("category", st.cat); if (st.model) p.set("model", st.model); if (st.ram) p.set("ram", st.ram); if (st.rom) p.set("rom", st.rom); if (!sold && st.supplier) p.set("supplier", st.supplier); if (!sold && st.saj) p.set("sajalni", st.saj); if (sold && st.seller) p.set("seller", st.seller); if (sold && st.noprice) p.set("no_price", "true"); if (st.q) p.set("q", st.q); if (st.from) p.set("date_from", st.from); if (st.to) p.set("date_to", st.to);
   try { const r = await api((sold ? "/sales?" : "/devices?") + p), pages = Math.max(1, Math.ceil(r.total / size)); if (st.page > pages) { st.page = pages; return load(kind); }
     ROWS[kind] = r.items; $("tb").innerHTML = r.items.map((x, i) => row(x, i, kind)).join("") || (nFilters(kind) || st.q ? '<tr><td colspan="6"><div class="empty">{{search}}<b>No phone matches</b><small>Change or clear the filters.</small></div></td></tr>' : '<tr><td colspan="6"><div class="empty">{{box}}<b>Nothing here yet</b><small>Add a phone or change the filters.</small></div></td></tr>');
     $("pg").innerHTML = pager(kind, st, r.total, () => load(kind));
   } catch (e) { toast(e.message); } }
 function row(x, i, kind) { const s = x.sale || {}, rep = !!x.is_repair, sold = kind === "sold";
-  const c1 = sold ? `<b>${esc(x.model || "—")}</b><br><small>${fdate(s.sale_date)}${s.client_name ? " · {{user}} " + esc(s.client_name) : ""}${swatch(x.color)}</small>` : `<b>${esc(x.model || "—")}</b><br><small>${rep && x.owner_name ? "{{user}} " + esc(x.owner_name) + " · " : ""}${esc(specs(x))}${swatch(x.color)}</small>${x.days ? `<br><small class="tl-days">${x.days} days in stock</small>` : ""}${x.status && x.status !== "in_stock" && x.status_reason ? `<br><small>${esc(x.status_reason)}</small>` : ""}`;
+  const c1 = sold ? `${devLine(x)}<br><small>${fdate(s.sale_date)}${s.client_name ? " · {{user}} " + esc(s.client_name) : ""}</small>` : `${devLine(x)}${rep && x.owner_name ? `<br><small>{{user}} ${esc(x.owner_name)}</small>` : ""}${x.days ? `<br><small class="tl-days">${x.days} days in stock</small>` : ""}${x.status && x.status !== "in_stock" && x.status_reason ? `<br><small>${esc(x.status_reason)}</small>` : ""}`;
   const c5 = sold ? s.sale_price == null ? `<button class="pill w addp" onclick="editSale(${i})">{{plus}} Add the price</button>` : `<b class="pr">${fmt(s.sale_price)}</b><br><small>Margin: ${s.sale_price != null && x.purchase_price != null ? fmt(s.sale_price - x.purchase_price) : "—"}</small>` : `<b class="pr">${fmt(x.expected_sale_price)}</b><br><small>Buy: ${fmt(x.purchase_price)}</small>`;
   const acts = sold ? `<button class="pill w" title="Invoice" onclick="receipt(${i})">{{receipt}}</button><button class="ico" title="Edit Sajalni status" onclick="editSaj(${i})">{{shield}}</button><button class="ico" title="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Edit the sale (price, client)" aria-label="Edit the sale" onclick="editSale(${i})">{{pencil}}</button><button class="ico danger" title="Cancel the sale (return)" aria-label="Cancel the sale" onclick="cancelSale(${i})">{{undo}}</button>`
     : `${x.status && x.status !== "in_stock" ? "" : `<button class="pill w" title="Sell" onclick="go('sell','${esc(x.imei1 || x.serial_number || "")}')">{{banknote}}</button>`}<button class="ico" title="View" onclick="readDev(${i})">{{eye}}</button><button class="ico" title="Edit" onclick="editDev(${i})">{{pencil}}</button><button class="ico" title="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Status" onclick="statusForm('${x.id}')">{{sliders}}</button><button class="ico danger" title="Delete" onclick="delDev(${i})">{{trash}}</button>`;
@@ -424,14 +454,20 @@ class Pdf {
 }
 // ---------- facture / devis layouts (A4, millimetres from the top-left corner) ----------
 const SHOP = { name: "Nidhal Services Informatiques", line: "Vente Téléphones et Accessoires", tel: "98 151 001 / 29 750 253", mf: "1520349/E" };   // printed on every document
-const TVA = 19, TIMBRE = 1000;   // VAT % (prices are TTC: VAT included) and timbre fiscal in millimes
-const docNo = d => ({ devis: "DV", avoir: "AV" }[d.kind] || "T") + String(d.number).padStart(3, "0");
+const TVA = 19, TIMBRE = 1000;   // default VAT % (prices are TTC: VAT included) and timbre fiscal in millimes
+// VAT rates offered on a document, each with its comment (printed in brackets); "custom" = any rate typed by hand
+const TVA_OPTS = [[19, "taux normal"], [13, "taux intermédiaire"], [7, "taux réduit"], [0, "exonéré"]];
+const rateOf = d => d.tva_rate == null || d.tva_rate === "" ? TVA : +d.tva_rate;
+const pct = r => String(+(+r).toFixed(2)).replace(".", ",") + " %";
+const tvaLabel = d => { const r = rateOf(d), note = d.tva_note || (TVA_OPTS.find(o => o[0] === r) || [])[1]; return pct(r) + (note ? ` (${note})` : ""); };
+// number shown on a document: declared invoices keep the number typed by hand
+const docNo = d => d.regime === "declaree" && d.manual_no ? d.manual_no : ({ devis: "DV", avoir: "AV" }[d.kind] || "T") + String(d.number).padStart(3, "0");
 const mil = v => Math.round((+v || 0) * 1000);   // TND -> millimes (integers: totals are always exact)
 const fmtM = m => { const a = Math.abs(m); return (m < 0 ? "-" : "") + String(Math.floor(a / 1000)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + "," + String(a % 1000).padStart(3, "0"); };
-// amounts of a document: unit price HT = TTC ÷ 1.19, the VAT is what is left; Total TTC = sum of the lines (+ timbre if chosen)
-function docTotals(d) { const lines = d.items.map(i => { const u = mil(i.ttc), q = +i.qty || 1, htU = Math.round(u * 100 / (100 + TVA)); return { ...i, q, u, htU, tvaU: u - htU, ht: htU * q, tva: (u - htU) * q, ttc: u * q }; });
+// amounts of a document: unit price HT = TTC ÷ (1 + rate), the VAT is what is left; Total TTC = sum of the lines (+ timbre if chosen)
+function docTotals(d) { const rate = rateOf(d); const lines = d.items.map(i => { const u = mil(i.ttc), q = +i.qty || 1, htU = Math.round(u * 100 / (100 + rate)); return { ...i, q, u, htU, tvaU: u - htU, ht: htU * q, tva: (u - htU) * q, ttc: u * q }; });
   const ttc = lines.reduce((t, l) => t + l.ttc, 0), ht = lines.reduce((t, l) => t + l.ht, 0), timbre = d.timbre ? TIMBRE : 0;
-  return { lines, ht, tva: ttc - ht, timbre, total: ttc + timbre }; }
+  return { lines, ht, tva: ttc - ht, timbre, total: ttc + timbre, rate }; }
 function frWords(n) { const U = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize"], T = { 2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante" };
   const u99 = n => { if (n <= 16) return U[n]; if (n < 20) return "dix-" + U[n - 10]; const t = Math.floor(n / 10), r = n % 10;
     if (t === 7 || t === 9) { const b = t === 7 ? "soixante" : "quatre-vingt", x = 10 + r; return b + (t === 7 && r === 1 ? " et " : "-") + (x <= 16 ? U[x] : "dix-" + U[r]); }
@@ -454,7 +490,7 @@ function docPdf(d) { const p = new Pdf(), t = docTotals(d), dev = d.kind === "de
     p.text(L + 8, 70, "Conditions et modalités de paiement :", { bold: true, size: 10 });
     y = 75; p.wrap(d.notes || "", 90, 8.5).forEach(s => { p.text(L + 8, y, s, { size: 8.5, gray: .35 }); y += 3.8; }); y = Math.max(y + 4, 86);
   } else {      // ---- facture: shop on the left, title + details on the right ----
-    const av = d.kind === "avoir"; shop(L, 20); p.text(R, 23, (av ? "AVOIR N° " : "BL- FACTURE ") + no, { bold: true, size: 13, align: "right" });
+    const av = d.kind === "avoir"; shop(L, 20); p.text(R, 23, (av ? "AVOIR N° " : d.regime === "declaree" ? "FACTURE N° " : "BL- FACTURE ") + no, { bold: true, size: 13, align: "right" });
     (av ? [["Date :", dFR(d.doc_date)], ["Numéro d'avoir :", no], ["Facture d'origine :", d.ref_number ? "T" + String(d.ref_number).padStart(3, "0") : ""], ["", ""]] : [["Date :", dFR(d.doc_date)], ["Numéro de facture :", no], ["Échéance :", ""], ["Paiement :", ""]]).forEach(([k, v], i) => { p.text(122, 37 + i * 4.4, k, { bold: i === 2 }); p.text(162, 37 + i * 4.4, v); });
     p.text(L, 60, "Client :", { bold: true }); y = client(L, 64.5, 100);
     const info = [d.info, d.notes].filter(Boolean).join("\n"); if (info) { p.text(L, y + 1, "Informations additionnelles :", { bold: true }); y += 5.4; p.wrap(info, 175, 9).forEach(s => { p.text(L, y, s, { size: 9 }); y += 4.2; }); }
@@ -469,13 +505,14 @@ function docPdf(d) { const p = new Pdf(), t = docTotals(d), dev = d.kind === "de
   const dc = C.find(c => c[1] === "Description");
   t.lines.forEach(l => { const rows = p.wrap(l.desc, dc[2] - 3, 8.5);
     if (y + rows.length * 3.9 > B - 40) { close(y); p.addPage(); y = 20; head(); top = y; y += 4.5; }
-    const v = { "QT": l.q, "Quantité": l.q, "Prix uni HT": fmtM(l.htU), "% TVA": TVA + "%", "Total TVA": fmtM(l.tva), "Prix Uni TTC": fmtM(l.u), "Total HT": fmtM(l.ht) };
+    const v = { "QT": l.q, "Quantité": l.q, "Prix uni HT": fmtM(l.htU), "% TVA": pct(t.rate).replace(" ", ""), "Total TVA": fmtM(l.tva), "Prix Uni TTC": fmtM(l.u), "Total HT": fmtM(l.ht) };
     C.forEach(([x, k, w, a]) => { if (k === "Description") rows.forEach((s, i) => p.text(x + 1.5, y + i * 3.9, s, { size: 8.5 })); else p.text(a === "center" ? x + w / 2 : x + w - 1.5, y, v[k], { size: 8.5, align: a === "center" ? "center" : "right", bold: k === "Prix Uni TTC" && dev }); });
     y += rows.length * 3.9 + 1.5; });
   const bottom = Math.max(y + 2, top + (dev ? 28 : 55)); close(bottom); y = bottom;
   // ---- totals ----
   if (y > B - 45) { p.addPage(); y = 20; }
   const tx = L + (dev ? 105 : 109), vx = R - 1.5; y += 6;
+  if (t.rate !== TVA || d.tva_note) p.text(L, y, "TVA appliquée : " + tvaLabel(d), { size: 9, bold: true });
   p.rect(tx, y - 4.5, R - tx, 15); p.line(R - 24, y - 4.5, R - 24, y + 10.5);
   [["Total HT", t.ht], ["Total TVA", t.tva], ["Timbre Fiscal", t.timbre]].forEach(([k, v], i) => { p.text(tx + 3, y + i * 4.4, k, { bold: true, size: 9 }); p.text(vx, y + i * 4.4, k === "Timbre Fiscal" && !v ? "" : fmtM(v), { size: 9, align: "right" }); });
   y += 15; p.rect(tx, y - 1, R - tx, 6, { lw: .9 }); p.line(R - 24, y - 1, R - 24, y + 5); p.text(tx + (R - 24 - tx) / 2, y + 3.4, "Total TTC", { bold: true, size: 9.5, align: "center" }); p.text(vx, y + 3.4, fmtM(t.total), { bold: true, size: 9.5, align: "right" });
@@ -486,8 +523,8 @@ function docPdf(d) { const p = new Pdf(), t = docTotals(d), dev = d.kind === "de
   if (dev) { p.line(L + 10, y + 36, R - 10, y + 36, 1.2); p.rect(L - 7, 12, R - L + 14, y + 42 - 12, { lw: 1.2 }); }
   return p; }
 // ---------- Facturation: factures and devis for any product; the PDF (a few KB) is saved in the database ----------
-const BL = { kind: "facture", page: 1, q: "", from: "", to: "" }; L.billing = BL;
-FSPEC.billing = ["dates"]; DLABEL.billing = "Date"; FRELOAD.billing = () => billLoad();
+const BL = { kind: "facture", page: 1, q: "", from: "", to: "", regime: "" }; L.billing = BL;
+FSPEC.billing = ["regime", "dates"]; DLABEL.billing = "Date"; FRELOAD.billing = () => billLoad();
 const PRODS = () => { try { return JSON.parse(localStorage.getItem("prods") || "{}"); } catch { return {}; } };   // products already invoiced: name -> price TTC
 let DF = null;   // the document being written
 async function apiBlob(path) { const { data } = await sb.auth.getSession(); if (!data.session) throw new Error("Session ended");
@@ -503,24 +540,30 @@ function billingPage() { const dev = BL.kind === "devis";
   ${fButton("billing")}${BL.kind === "avoir" ? "" : `<button class="pill" onclick="docForm({kind:'${BL.kind}'})">{{plus}} ${dev ? "New quote" : "New invoice"}</button>`}</div>${fPanel("billing")}
   <div class="scroll"><table class="tbl"><thead><tr><th>Number</th><th>Client</th><th>Products</th><th>Total TTC</th><th></th></tr></thead><tbody id="tb"><tr><td colspan="5">…</td></tr></tbody></table></div><div class="pager" id="pg"></div></div>`;
   billLoad(); }
-async function billLoad() { const size = psize("billing"), p = new URLSearchParams({ kind: BL.kind, page: BL.page, page_size: size }); if (BL.q) p.set("q", BL.q); if (BL.from) p.set("date_from", BL.from); if (BL.to) p.set("date_to", BL.to);
+async function billLoad() { const size = psize("billing"), p = new URLSearchParams({ kind: BL.kind, page: BL.page, page_size: size }); if (BL.q) p.set("q", BL.q); if (BL.kind === "facture" && BL.regime) p.set("regime", BL.regime); if (BL.from) p.set("date_from", BL.from); if (BL.to) p.set("date_to", BL.to);
   try { const r = await api("/documents?" + p), pages = Math.max(1, Math.ceil(r.total / size)); if (BL.page > pages) { BL.page = pages; return billLoad(); }
     ROWS.billing = r.items;
-    $("tb").innerHTML = r.items.map((d, i) => `<tr><td><b>${docNo(d)}</b><br><small>${dFR(d.doc_date)}</small></td><td><b>${esc(d.client_name)}</b><br><small>${esc(d.client_phone || d.client_mf || "")}</small></td>
+    $("tb").innerHTML = r.items.map((d, i) => `<tr><td><b>${esc(docNo(d))}</b>${d.regime === "declaree" ? ` <span class="tag decl">${tx("Declared")}</span>` : ""}<br><small>${dFR(d.doc_date)}${rateOf(d) !== TVA ? " · TVA " + pct(rateOf(d)) : ""}</small></td><td><b>${esc(d.client_name)}</b><br><small>${esc(d.client_phone || d.client_mf || "")}</small></td>
       <td><small>${esc(d.items.map(x => (x.qty > 1 ? x.qty + " × " : "") + String(x.desc).split(" | ")[0]).join(", ").slice(0, 90))}</small></td><td><b class="pr">${fmtM(mil(d.total_ttc))} TND</b></td>
-      <td><div class="acts"><button class="pill w" title="Open the PDF" onclick="docOpen(${i})">{{download}} PDF</button>${d.kind === "avoir" ? "" : `<button class="ico" title="Duplicate" aria-label="Duplicate" onclick="docCopy(${i})">{{copy}}</button>`}${d.kind === "devis" ? `<button class="ico" title="Convert to invoice" aria-label="Convert to invoice" onclick="docConvert(${i})">{{receipt}}</button><button class="ico danger" title="Delete" aria-label="Delete" onclick="docDel(${i})">{{trash}}</button>` : ""}</div></td></tr>`).join("")
+      <td><div class="acts"><button class="pill w" title="Print" onclick="docPrint(${i})">{{printer}} Print</button><button class="ico" title="Open the PDF" aria-label="Open the PDF" onclick="docOpen(${i})">{{download}}</button>${d.kind === "avoir" ? "" : `<button class="ico" title="Duplicate" aria-label="Duplicate" onclick="docCopy(${i})">{{copy}}</button>`}${d.kind === "devis" ? `<button class="ico" title="Convert to invoice" aria-label="Convert to invoice" onclick="docConvert(${i})">{{receipt}}</button>` : ""}${d.deletable ? `<button class="ico danger" title="Delete" aria-label="Delete" onclick="docDel(${i})">{{trash}}</button>` : ""}</div></td></tr>`).join("")
       || `<tr><td colspan="5"><div class="empty">{{receipt}}<b>${BL.q || nFilters("billing") ? "Nothing matches" : BL.kind === "devis" ? "No quote yet" : BL.kind === "avoir" ? "No credit note" : "No invoice yet"}</b><small>${BL.q || nFilters("billing") ? "Change or clear the filters." : "Create the first one with the button above."}</small></div></td></tr>`;
     $("pg").innerHTML = pager("billing", BL, r.total, billLoad);
   } catch (e) { toast(e.message); } }
-function docForm(pre = {}) { const dev = pre.kind === "devis", v = k => esc(pre[k] ?? "");
-  DF = { kind: pre.kind || "facture", sale_id: pre.sale_id || null, qr: pre.qr || "", items: (pre.items || []).length ? pre.items.map(x => ({ desc: x.desc, qty: x.qty || 1, ttc: x.ttc ?? "" })) : [{ desc: "", qty: 1, ttc: "" }] };
+function docForm(pre = {}) { const dev = pre.kind === "devis", v = k => esc(pre[k] ?? ""), r0 = rateOf(pre), preset = TVA_OPTS.find(o => o[0] === r0 && (!pre.tva_note || pre.tva_note === o[1]));
+  const canDecl = !dev && (pre.kind || "facture") === "facture" && !pre.sale_id;
+  DF = { kind: pre.kind || "facture", sale_id: pre.sale_id || null, qr: pre.qr || "", regime: canDecl && pre.regime === "declaree" ? "declaree" : "normale", items: (pre.items || []).length ? pre.items.map(x => ({ desc: x.desc, qty: x.qty || 1, ttc: x.ttc ?? "" })) : [{ desc: "", qty: 1, ttc: "" }] };
   modal(`<h3>${pre.title || (dev ? "New quote" : "New invoice")}</h3><form class="docf" onsubmit="docSave(event)" novalidate>
     <div class="grid2"><label class="full"><span>Client name *</span><input id="df_name" maxlength="200" autocomplete="off" value="${v("client_name")}"></label>
     <label><span>Phone</span><input id="df_phone" maxlength="60" inputmode="tel" value="${v("client_phone")}"></label><label><span>MF (tax number)</span><input id="df_mf" maxlength="60" value="${v("client_mf")}"></label>
     <label class="full"><span>Address</span><textarea id="df_addr" rows="2" maxlength="400">${v("client_address")}</textarea></label>
-    <label><span>Date</span><input type="date" id="df_date" value="${pre.doc_date || tnDay(new Date())}"></label></div>
+    <label><span>Date</span><input type="date" id="df_date" value="${pre.doc_date || tnDay(new Date())}"></label>
+    ${canDecl ? `<div class="full df-type"><span>Invoice type</span><div class="seg" role="radiogroup" aria-label="Invoice type"><button type="button" class="pill ${DF.regime === "normale" ? "on" : "g"}" data-r="normale" onclick="dfRegime('normale')">Normal</button><button type="button" class="pill ${DF.regime === "declaree" ? "on" : "g"}" data-r="declaree" onclick="dfRegime('declaree')">Declared</button></div>
+      <label id="df_noW" ${DF.regime === "declaree" ? "" : "hidden"}><span>Invoice number *</span><input id="df_no" maxlength="40" placeholder="e.g. 2026/045" autocomplete="off" value=""></label>
+      <small class="mut" id="df_typeH">${DF.regime === "declaree" ? tx("Declared invoice: you type its number (declaration).") : tx("Normal invoice: numbered automatically (T series).")}</small></div>` : ""}</div>
     <h4 class="df-h">Products <small>prices TTC (VAT included)</small></h4><div id="df_items"></div><button type="button" class="pill g" onclick="dfAdd()">{{plus}} Add a line</button>
     <datalist id="df_prods">${Object.keys(PRODS()).slice(0, 300).map(x => `<option value="${esc(x)}">`).join("")}</datalist>
+    <div class="grid2 df-tva"><label><span>VAT rate</span><select id="df_tva" onchange="dfTva()">${TVA_OPTS.map(([r, n]) => `<option value="${r}" ${preset && preset[0] === r ? "selected" : ""}>${pct(r)} (${n})</option>`).join("")}<option value="custom" ${preset ? "" : "selected"}>${tx("Custom rate…")}</option></select></label>
+      <div class="df-tvac" id="df_tvaC" ${preset ? "hidden" : ""}><label><span>Rate %</span><input type="number" id="df_rate" min="0" max="100" step="0.01" inputmode="decimal" value="${preset ? "" : r0}" oninput="dfTot()"></label><label><span>Comment</span><input id="df_tnote" maxlength="80" placeholder="${tx("e.g. special rate")}" value="${preset ? "" : esc(pre.tva_note || "")}" oninput="dfTot()"></label></div></div>
     <label class="chk"><input type="checkbox" id="df_timbre" ${pre.timbre ? "checked" : ""} onchange="dfTot()"><span>Add the timbre fiscal (1,000 TND) to the total</span></label>
     <label><span>${dev ? "Conditions" : "Additional information"}</span><textarea id="df_notes" rows="3" maxlength="1000">${esc(pre.notes ?? (dev ? "*Paiement à la livraison\n* Validité du devis : 7 jours à compter de cette date" : "NB: Paiement à la livraison"))}</textarea></label>
     <div class="df-tot" id="df_tot"></div><p class="df-err" id="df_err" role="alert"></p>
@@ -533,36 +576,60 @@ function dfRender() { $("df_items").innerHTML = `<div class="df-row df-hd" aria-
 function dfSet(i, k, v) { const it = DF.items[i]; it[k] = v; if (k === "desc") { const p = PRODS()[v.trim()]; if (p != null && (it.ttc === "" || it.ttc == null)) { it.ttc = p; const e = $("df_p" + i); if (e) e.value = p; } } dfTot(); }
 function dfAdd() { DF.items.push({ desc: "", qty: 1, ttc: "" }); dfRender(); const r = document.querySelectorAll(".df-row input"); if (r.length && r[r.length - 3].focus) r[r.length - 3].focus(); }
 function dfDel(i) { DF.items.splice(i, 1); dfRender(); }
-function dfTot() { const t = docTotals({ items: DF.items.map(x => ({ ...x, qty: Math.max(1, parseInt(x.qty) || 1) })), timbre: ($("df_timbre") || {}).checked });
+function dfVat() { const s = $("df_tva"); if (!s) return { tva_rate: TVA, tva_note: null };
+  if (s.value !== "custom") { const o = TVA_OPTS.find(o => o[0] === +s.value); return { tva_rate: o[0], tva_note: o[1] }; }
+  const r = $("df_rate").value.trim(); return { tva_rate: r === "" ? NaN : +r, tva_note: $("df_tnote").value.trim() || null }; }
+function dfTva() { const c = $("df_tva").value === "custom"; $("df_tvaC").hidden = !c; if (c) $("df_rate").focus(); dfTot(); }
+function dfRegime(r) { DF.regime = r; document.querySelectorAll(".df-type .seg .pill").forEach(b => { b.classList.toggle("on", b.dataset.r === r); b.classList.toggle("g", b.dataset.r !== r); });
+  $("df_noW").hidden = r !== "declaree"; $("df_typeH").textContent = tx(r === "declaree" ? "Declared invoice: you type its number (declaration)." : "Normal invoice: numbered automatically (T series)."); if (r === "declaree") $("df_no").focus(); }
+function dfTot() { const vat = dfVat(), ok = !isNaN(vat.tva_rate) && vat.tva_rate >= 0 && vat.tva_rate <= 100;
+  const t = docTotals({ items: DF.items.map(x => ({ ...x, qty: Math.max(1, parseInt(x.qty) || 1) })), timbre: ($("df_timbre") || {}).checked, tva_rate: ok ? vat.tva_rate : TVA });
   t.lines.forEach((l, i) => { const e = $("df_lt" + i); if (e) e.textContent = fmtM(l.ttc); });
-  const e = $("df_tot"); if (e) e.innerHTML = `<span>Total HT</span><b>${fmtM(t.ht)}</b><span>TVA ${TVA}%</span><b>${fmtM(t.tva)}</b>${t.timbre ? `<span>Timbre fiscal</span><b>${fmtM(t.timbre)}</b>` : ""}<span class="t">Total TTC</span><b class="t">${fmtM(t.total)} TND</b>`; }
+  const e = $("df_tot"); if (e) e.innerHTML = `<span>Total HT</span><b>${fmtM(t.ht)}</b><span>TVA ${esc(ok ? tvaLabel(vat) : "—")}</span><b>${fmtM(t.tva)}</b>${t.timbre ? `<span>Timbre fiscal</span><b>${fmtM(t.timbre)}</b>` : ""}<span class="t">Total TTC</span><b class="t">${fmtM(t.total)} TND</b>`; }
 async function docSave(ev) { ev.preventDefault(); const err = m => { $("df_err").textContent = m; return false; }; err("");
   const items = DF.items.map(x => ({ desc: String(x.desc || "").trim(), qty: parseInt(x.qty) || 1, ttc: x.ttc === "" || x.ttc == null ? NaN : +x.ttc })).filter(x => x.desc || !isNaN(x.ttc));
   if (!$("df_name").value.trim()) { $("df_name").focus(); return err("Enter the client name."); }
   if (!items.length) return err("Add at least one product.");
   const bad = items.findIndex(x => !x.desc || isNaN(x.ttc) || x.ttc < 0 || x.qty < 1); if (bad >= 0) return err(`Line ${bad + 1}: enter the product and its price.`);
-  const body = { kind: DF.kind, client_name: $("df_name").value, client_phone: $("df_phone").value, client_mf: $("df_mf").value, client_address: $("df_addr").value, doc_date: $("df_date").value || null,
+  const vat = dfVat(); if (isNaN(vat.tva_rate) || vat.tva_rate < 0 || vat.tva_rate > 100) { $("df_rate").focus(); return err("Enter a VAT rate between 0 and 100 %."); }
+  const manual = DF.regime === "declaree" ? $("df_no").value.trim() : null; if (DF.regime === "declaree" && !manual) { $("df_no").focus(); return err("Enter the invoice number (declared invoice)."); }
+  const body = { ...vat, regime: DF.regime, manual_no: manual, kind: DF.kind, client_name: $("df_name").value, client_phone: $("df_phone").value, client_mf: $("df_mf").value, client_address: $("df_addr").value, doc_date: $("df_date").value || null,
     items, timbre: $("df_timbre").checked, notes: $("df_notes").value, sale_id: DF.sale_id, customer_id: custId("df_name") };
   try { const d = await api("/documents", { method: "POST", body: JSON.stringify(body) }), bytes = await docPdf(pdfDoc({ ...d, qr: DF.qr })).bytes(), name = docNo(d) + ".pdf";
     await api(`/documents/${d.id}/pdf`, { method: "PUT", body: JSON.stringify({ pdf: b64(bytes) }) });
     const pr = PRODS(); items.forEach(x => { if (!/ \| /.test(x.desc)) pr[x.desc] = x.ttc; }); try { localStorage.setItem("prods", JSON.stringify(Object.fromEntries(Object.entries(pr).slice(-300)))); } catch {}
-    closeModal(); toast(`${d.kind === "devis" ? "Quote" : "Invoice"} ${docNo(d)} saved (${(bytes.length / 1024).toFixed(1)} KB)`, true); showPdf(new Blob([bytes], { type: "application/pdf" }), name);
+    closeModal(); toast(`${tx(d.kind === "devis" ? "Quote saved:" : "Invoice saved:")} ${docNo(d)} (${(bytes.length / 1024).toFixed(1).replace(".", ",")} Ko)`, true);
     if (page === "billing") { BL.kind = d.kind; billingPage(); }
+    docReady(d, new Blob([bytes], { type: "application/pdf" }));
   } catch (e) { err(e.message); } }
-async function docOpen(i, d = ROWS.billing[i]) { try {
-    if (d.pdf_size) return showPdf(await apiBlob(`/documents/${d.id}/pdf`), docNo(d) + ".pdf");
-    const bytes = await docPdf(pdfDoc(d)).bytes(); await api(`/documents/${d.id}/pdf`, { method: "PUT", body: JSON.stringify({ pdf: b64(bytes) }) }); showPdf(new Blob([bytes], { type: "application/pdf" }), docNo(d) + ".pdf");
-  } catch (e) { toast(e.message); } }
-const docCopy = i => { const d = ROWS.billing[i]; docForm({ ...d, doc_date: null, sale_id: null }); };
-const docConvert = i => { const d = ROWS.billing[i]; docForm({ ...d, kind: "facture", notes: undefined, doc_date: null, sale_id: null, title: `Invoice from quote ${docNo(d)}` }); };
-async function docDel(i) { const d = ROWS.billing[i]; if (!await ask(`Quote ${docNo(d)} for ${d.client_name} will be deleted.`, { title: "Delete this quote?", ok: "Delete", danger: true })) return;
-  try { await api("/documents/" + d.id, { method: "DELETE" }); billLoad(); } catch (e) { toast(e.message); } }
+async function docBlob(d) {   // PDF of a document: the stored one, or made now and stored
+  if (d.pdf_size) return new Blob([await apiBlob(`/documents/${d.id}/pdf`)], { type: "application/pdf" });
+  const bytes = await docPdf(pdfDoc(d)).bytes(); await api(`/documents/${d.id}/pdf`, { method: "PUT", body: JSON.stringify({ pdf: b64(bytes) }) }); d.pdf_size = bytes.length; return new Blob([bytes], { type: "application/pdf" }); }
+async function docOpen(i, d = ROWS.billing[i]) { try { showPdf(await docBlob(d), docNo(d) + ".pdf"); } catch (e) { toast(e.message); } }
+async function docPrint(i, d = ROWS.billing[i]) { try { printPdf(await docBlob(d), docNo(d) + ".pdf"); } catch (e) { toast(e.message); } }
+// print straight away: the PDF loads in a hidden frame and the print window opens (no file saved, no new tab)
+function printPdf(blob, name) {
+  if (matchMedia("(pointer:coarse)").matches) { showPdf(blob, name); return toast("Open the PDF, then Print from its menu", true); }   // phones cannot print from a hidden frame
+  document.querySelectorAll("iframe.print-frame").forEach(f => f.remove());
+  const url = URL.createObjectURL(blob), f = document.createElement("iframe"); f.className = "print-frame"; f.title = "Print"; f.src = url;
+  f.onload = () => setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { showPdf(blob, name); } }, 250);
+  document.body.appendChild(f); setTimeout(() => { f.remove(); URL.revokeObjectURL(url); }, 10 * 60000); }
+function docReady(d, blob) { window.DOCX = d; window.DOCB = blob;
+  modal(`<h3>{{check_circle}} ${tx(d.kind === "devis" ? "Quote" : d.kind === "avoir" ? "Credit note" : "Invoice")} ${docNo(d)}</h3><p>${esc(d.client_name || "")} · ${fmtM(mil(d.total_ttc))} TND</p>
+  <div class="acts"><button class="pill" onclick="closeModal();printPdf(DOCB,docNo(DOCX)+'.pdf')">{{printer}} Print</button><button class="pill w" onclick="closeModal();showPdf(DOCB,docNo(DOCX)+'.pdf')">{{download}} Open the PDF</button><button class="pill g" onclick="closeModal()">Close</button></div>`);
+  setTimeout(() => { const b = document.querySelector("#modal .acts .pill"); if (b) b.focus(); }, 50); }
+const docCopy = i => { const d = ROWS.billing[i]; docForm({ ...d, doc_date: null, sale_id: null, manual_no: null }); };
+const docConvert = i => { const d = ROWS.billing[i]; docForm({ ...d, kind: "facture", regime: "normale", manual_no: null, notes: undefined, doc_date: null, sale_id: null, title: `Invoice from quote ${docNo(d)}` }); };
+async function docDel(i) { const d = ROWS.billing[i], q = d.kind === "devis";
+  if (!await ask(q ? `${tx("Quote")} ${docNo(d)} · ${d.client_name} ${tx("will be deleted.")}` : `${tx("Invoice")} ${docNo(d)} · ${d.client_name} · ${fmtM(mil(d.total_ttc))} TND ${tx("will be deleted. The next invoice will take its number, so no number is missing.")}`,
+    { title: q ? "Delete this quote?" : "Delete this invoice?", ok: "Delete", danger: true })) return;
+  try { await api("/documents/" + d.id, { method: "DELETE" }); toast(q ? "Quote deleted" : `${tx("Invoice")} ${docNo(d)} ${tx("deleted")}`, true); billLoad(); } catch (e) { toast(e.message); } }
 // invoice of a sold phone: open it if it exists, otherwise the invoice form already filled with the phone
 async function receipt(i) { const d = ROWS.sold[i], s = d.sale || {}, w = warranty(s);
   try { const ex = await api(`/documents/by-sale/${s.id}`).catch(() => null);
-    if (ex) { window.DOCX = ex; return modal(`<h3>{{receipt}} Invoice ${docNo(ex)}</h3><p>${esc(ex.client_name)} · ${fmtM(mil(ex.total_ttc))} TND · ${dFR(ex.doc_date)}</p><div class="acts"><button class="pill" onclick="closeModal();docOpen(0,DOCX)">{{download}} Open the PDF</button><button class="pill g" onclick="closeModal()">Close</button></div>`); }
+    if (ex) { window.DOCX = ex; return modal(`<h3>{{receipt}} Invoice ${docNo(ex)}</h3><p>${esc(ex.client_name)} · ${fmtM(mil(ex.total_ttc))} TND · ${dFR(ex.doc_date)}</p><div class="acts"><button class="pill" onclick="closeModal();docPrint(0,DOCX)">{{printer}} Print</button><button class="pill w" onclick="closeModal();docOpen(0,DOCX)">{{download}} Open the PDF</button><button class="pill g" onclick="closeModal()">Close</button></div>`); }
     try { await lib("QR code", QR_URL, () => typeof qrcode !== "undefined"); } catch {}
-    const desc = [d.model || "Téléphone", [d.color, d.ram && d.rom ? `${d.ram}/${d.rom} Go` : ""].filter(Boolean).join(" · ")].filter(Boolean).join(" — ") + [["IMEI 1", d.imei1], ["IMEI 2", d.imei2], ["S/N", d.serial_number]].filter(x => x[1]).map(([k, x]) => ` | ${k} : ${x}`).join("");
+    const dn = devSplit(d), desc = [dn.name || "Téléphone", [d.color && (cname(d.color) || d.color), dn.spec].filter(Boolean).join(" · ")].filter(Boolean).join(" — ") + [["IMEI 1", d.imei1], ["IMEI 2", d.imei2], ["S/N", d.serial_number]].filter(x => x[1]).map(([k, x]) => ` | ${k} : ${x}`).join("");
     docForm({ kind: "facture", sale_id: s.id, title: s.invoice_no ? `Invoice T${String(s.invoice_no).padStart(3, "0")}` : "Invoice", client_name: s.client_name || "Client de passage", doc_date: tnDay(new Date(s.sale_date)),
       items: [{ desc, qty: 1, ttc: s.sale_price ?? "" }], notes: `Service Après Vente : Garantie téléphone 1 an (jusqu'au ${wdate(w.end)}), batterie 3 mois (jusqu'au ${wdate(w.bat)}).\nNB: Paiement à la livraison`,
       qr: `NSI|IMEI:${d.imei1 || ""}|SN:${d.serial_number || ""}|DATE:${String(s.sale_date).slice(0, 10)}|GARANTIE:${wdate(w.end)}|BATTERIE:${wdate(w.bat)}` });
@@ -600,7 +667,7 @@ function cancelSale(i) { const d = ROWS.sold[i], s = d.sale || {};
   <p class="df-err" id="cs_err" role="alert"></p><button class="pill r lg" type="submit">{{undo}} Cancel the sale</button></form>`); }
 async function doCancel(ev, id) { ev.preventDefault(); if (!$("cs_reason").value.trim()) return $("cs_err").textContent = tx("Enter the reason.");
   try { const r = await api(`/sales/${id}/cancel`, { method: "POST", body: JSON.stringify({ reason: $("cs_reason").value, status: $("cs_status").value }) }); closeModal();
-    if (r.avoir) { const bytes = await docPdf(pdfDoc(r.avoir)).bytes(); await api(`/documents/${r.avoir.id}/pdf`, { method: "PUT", body: JSON.stringify({ pdf: b64(bytes) }) }); showPdf(new Blob([bytes], { type: "application/pdf" }), docNo(r.avoir) + ".pdf"); toast(`Sale cancelled · credit note ${docNo(r.avoir)}`, true); }
+    if (r.avoir) { const bytes = await docPdf(pdfDoc(r.avoir)).bytes(); await api(`/documents/${r.avoir.id}/pdf`, { method: "PUT", body: JSON.stringify({ pdf: b64(bytes) }) }); docReady(r.avoir, new Blob([bytes], { type: "application/pdf" })); toast(`Sale cancelled · credit note ${docNo(r.avoir)}`, true); }
     else toast("Sale cancelled", true); load("sold"); } catch (e) { $("cs_err").textContent = e.message; } }
 
 // ---------- Sell page: customer file + "sell on instalments" ----------
@@ -765,24 +832,50 @@ async function monthReport() { const m = ($("mr_month") || {}).value; if (!m) re
     showPdf(new Blob([await p.bytes()], { type: "application/pdf" }), `Rapport-${m}.pdf`); } catch (e) { toast(e.message); } }
 
 // ---------- Sauvegardes ----------
-const BK_PHONE = "21698151001";   // backups are shared to this WhatsApp number
 async function backupsPage() { $("v").innerHTML = '<div class="card sk"></div>';
-  let last = {}, hist = { items: [] }; try { [last, hist] = await Promise.all([api("/backup/last"), api("/activity?kind=backup&page_size=10")]); } catch {}
-  const days = last.created_at ? Math.floor((Date.now() - new Date(last.created_at)) / 864e5) : null;
-  $("v").innerHTML = `<div class="narrow-h"><h2>Backups</h2><small>All your data (phones, sales, invoices, customers, repairs, instalments, suppliers) in one small file.</small></div>
-  <div class="card narrow bk"><div class="bk-st ${days == null || days > 7 ? "warn" : "ok"}"><span class="k-ic ${days == null || days > 7 ? "warn" : "ok"}">{{${days == null || days > 7 ? "alert" : "check_circle"}}}</span><div><b>${days == null ? tx("No backup yet") : days === 0 ? tx("Last backup: today") : `${tx("Last backup:")} ${days} ${tx("days ago")}`}</b><small>${last.created_at ? fdate(last.created_at) : tx("Make one now and keep it somewhere safe.")}</small></div></div>
-  <button class="pill lg" onclick="doBackup()">{{download}} Create a backup now</button>
-  <p class="mut bk-help">The file is sent to WhatsApp <b>+216 98 151 001</b>: on a phone, choose WhatsApp then the contact; on a computer, the file is downloaded and WhatsApp opens: attach the file to the message. Make a backup at least once a week.</p>
-  ${hist.items.length ? `<h4 class="df-h">Last backups</h4><table class="tbl flat mini">${hist.items.map(a => `<tr><td>${fdate(a.created_at)}</td><td><small>${esc(a.summary || "")}</small></td></tr>`).join("")}</table>` : ""}</div>`; }
-async function doBackup() { try { const data = await api("/backup"), name = `smartstock-sauvegarde-${today()}.json.gz`;
+  let last = {}, hist = { items: [] }; try { [last, hist] = await Promise.all([api("/backup/last"), api("/activity?kind=backup&page_size=10").catch(() => ({ items: [] }))]); } catch {}
+  if (page !== "backups") return;
+  const days = last.created_at ? Math.floor((Date.now() - new Date(last.created_at)) / 864e5) : null, late = days == null || days > 7;
+  $("v").innerHTML = `<div class="narrow-h"><h2>Backups</h2><small>All your data (phones, sales, invoices, customers, repairs, instalments, suppliers) in one Excel file.</small></div>
+  <div class="narrow bkp">
+  <div class="card bkp-st ${late ? "warn" : "ok"}"><span class="k-ic ${late ? "warn" : "ok"}">{{${late ? "alert" : "check_circle"}}}</span><div><b>${days == null ? tx("No backup yet") : days === 0 ? tx("Last backup: today") : `${tx("Last backup:")} ${days} ${tx("days ago")}`}</b><small>${last.created_at ? fdate(last.created_at) : tx("Make one now and keep it somewhere safe.")}</small></div></div>
+  <div class="bkp-acts two">
+    <div class="card bkp-a"><span class="d-ic">{{download}}</span><b>Download the data</b><p>An Excel file with one sheet per list: stock, sales, invoices, customers, suppliers... Copy it to a USB key or Google Drive.</p><button class="pill" id="bk_dl" onclick="bkDownload()">{{download}} Download Excel</button><button class="lnk" onclick="bkJson()">Technical copy (JSON)</button></div>
+    <div class="card bkp-a"><span class="d-ic">{{message}}</span><b>Send on WhatsApp</b><p>The app prepares the Excel file and opens WhatsApp: you choose the contact and press send.</p><button class="pill w" id="bk_wa" onclick="bkShare()">{{message}} Send on WhatsApp</button></div>
+  </div>
+  <details class="card bkp-how" id="bk_how"><summary><b>How it works</b></summary>
+    <h4>Download</h4><p>SmartStock puts every list in one Excel file (one sheet each: Résumé, Stock, Ventes, Tous les téléphones, Factures, Clients, Réparations, Facilités, Fournisseurs, Sajalni) and your browser saves it. The technical copy (JSON) holds exactly the same data in the format used to restore the database.</p>
+    <h4>Send on WhatsApp</h4><p>1. Press Send on WhatsApp: the app prepares the file (a few seconds). 2. Press Open WhatsApp. 3. In WhatsApp, choose the contact (yourself, the shop number, anyone) and send.</p>
+    <p>On a phone, the Excel file itself is attached to the message. On a computer, browsers do not allow attaching a file to WhatsApp, so the message contains a download link to the Excel file (valid 7 days); the file is also kept 60 days in your Supabase storage.</p>
+    <p class="mut">The download link gives access to all your data: send it only to people you trust.</p></details>
+  ${hist.items.length ? `<div class="card"><h4 class="df-h">Last backups</h4><table class="tbl flat mini">${hist.items.map(a => `<tr><td>${fdate(a.created_at)}</td><td><small>${esc(a.summary || "")}</small></td></tr>`).join("")}</table></div>` : ""}</div>`; }
+const XLSX_T = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+async function bkFile() { const blob = await apiBlob("/backup/xlsx");   // every list in one Excel file (one sheet each)
+  return new File([blob], `SmartStock-sauvegarde-${today()}.xlsx`, { type: XLSX_T }); }
+async function bkJson() { try { const data = await api("/backup"), name = `smartstock-sauvegarde-${today()}.json.gz`;   // exact copy, to restore the database
     let blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     if (typeof CompressionStream !== "undefined") blob = new Blob([await new Response(blob.stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()], { type: "application/gzip" });
-    const file = new File([blob], typeof CompressionStream !== "undefined" ? name : name.replace(/\.gz$/, ""), { type: blob.type }), size = (blob.size / 1024).toFixed(0) + " KB", msg = `Sauvegarde SmartStock du ${dFR(today())} (${size})`;
-    toast(`Backup ready (${size})`, true);
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: msg, text: msg }); } catch {} }
-    else { const a = document.createElement("a"), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
-      setTimeout(() => window.open(`https://wa.me/${BK_PHONE}?text=${encodeURIComponent(msg + " — fichier joint : " + file.name)}`, "_blank", "noopener"), 600); }
-    setTimeout(() => { if (page === "backups") backupsPage(); }, 800); } catch (e) { toast(e.message); } }
+    bkSave(new File([blob], typeof CompressionStream !== "undefined" ? name : name.replace(/\.gz$/, ""), { type: blob.type })); } catch (e) { toast(e.message); } }
+const bkSize = f => (f.size / 1024).toFixed(0) + " KB";
+function bkSave(file) { const a = document.createElement("a"), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+const bkBusy = (id, on) => { const b = $(id); if (b) { b.disabled = on; b.setAttribute("aria-busy", on); } };
+async function bkDownload() { bkBusy("bk_dl", true); try { const f = await bkFile(); bkSave(f); toast(`Backup ready (${bkSize(f)})`, true); setTimeout(() => { if (page === "backups") backupsPage(); }, 800); } catch (e) { toast(e.message); } bkBusy("bk_dl", false); }
+// WhatsApp: 1) the app prepares the file, 2) "Open WhatsApp" (a fresh tap: browsers only open apps / share sheets from a tap),
+// 3) you choose the contact in WhatsApp. Phone: the Excel file itself is shared. Computer: a message with the download link.
+const canShareXlsx = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.xlsx", { type: XLSX_T })] })); } catch { return false; } };
+async function bkShare() { bkBusy("bk_wa", true); try {
+    if (canShareXlsx()) { window.BKF = await bkFile(); window.BKM = `Sauvegarde SmartStock du ${dFR(today())} (${bkSize(BKF)})`;
+      bkReady(`<button class="pill" onclick="bkShareGo()">{{message}} ${tx("Open WhatsApp")}</button>`, `${BKF.name} · ${bkSize(BKF)}`); }
+    else { const r = await api("/backup/link", { method: "POST" }), c = r.counts || {};
+      window.BKM = `*Sauvegarde SmartStock* du ${r.date}\n${c.devices || 0} téléphones, ${c.sales || 0} ventes, ${c.documents || 0} factures/devis, ${c.customers || 0} clients\nFichier Excel (${Math.ceil(r.size / 1024)} Ko), lien valable ${r.link_days} jours :\n${r.url}`;
+      bkReady(`<a class="pill" href="https://wa.me/?text=${encodeURIComponent(BKM)}" target="_blank" rel="noopener" onclick="setTimeout(()=>closeModal(),300)">{{message}} ${tx("Open WhatsApp")}</a><button class="pill w" onclick="bkCopy()">{{copy}} ${tx("Copy the message")}</button>`, `${r.file} · ${Math.ceil(r.size / 1024)} Ko`); }
+    setTimeout(() => { if (page === "backups") backupsPage(); }, 600);
+  } catch (e) { toast(e.message); } bkBusy("bk_wa", false); }
+function bkReady(buttons, what) { modal(`<h3>{{check_circle}} ${tx("Backup ready")}</h3><p>${esc(what)}</p><p class="mut">${tx("Open WhatsApp, choose the contact, then send.")}</p><div class="acts">${buttons}<button class="pill g" onclick="closeModal()">${tx("Close")}</button></div>`);
+  setTimeout(() => { const b = document.querySelector("#modal .acts .pill"); if (b) b.focus(); }, 50); }
+async function bkShareGo() { try { await navigator.share({ files: [BKF], title: BKM, text: BKM }); closeModal(); } catch (e) { if (e.name !== "AbortError") { bkSave(BKF); toast(e.message); } } }
+async function bkCopy() { try { await navigator.clipboard.writeText(BKM); toast("Message copied", true); } catch { toast("Copy failed"); } }
+const doBackup = bkShare;   // older buttons (dashboard) still work
 
 // ---------- Activité (account menu) ----------
 const AC = { page: 1, k: "" };
@@ -821,7 +914,7 @@ async function tjLoad() { if (page === "tools") return tlLoad(); const st = L.ta
 const sajOf = x => sj(x.sajalni_status) || "a_verifier";
 function tjRow(x, i) { const s = sajOf(x), lc = TJ.last[x.id], code = x.imei1 || x.serial_number || "";
   const set = (k, n, l, c) => s === (k || "a_verifier") ? "" : `<button type="button" class="ico ${c}" title="${l}" aria-label="${l}" onclick="tjQuick(${i},'${k}')">{{${n}}}</button>`;
-  return `<tr><td><b>${esc(x.model || "—")}</b><br><small>${esc(specs(x))}${swatch(x.color)}</small></td>
+  return `<tr><td>${devLine(x)}</td>
   <td><div class="imei-c"><code>${esc(code || "—")}</code>${code ? `<button type="button" class="ico sm" title="Copy IMEI" aria-label="Copy IMEI" onclick="copy('${esc(code)}',this)">{{copy}}</button>` : ""}</div><small>S/N ${esc(x.serial_number || "—")}</small></td>
   <td><b class="t-${x.category}">${CAT[x.category]}</b><br><small>${esc(x.supplier_name || "—")}</small></td>
   <td>${badge(s)}</td><td><small>${lc ? fdate(lc.checked_at) : "Never"}</small></td>
@@ -842,13 +935,26 @@ async function saveStatus(id) { try { await api(`/devices/${id}/status`, { metho
 const TL = { f: "to_check", page: 1, q: "" };
 const TLG = [["to_check", "search", "Parallel phones never checked", "warn"], ["old", "hourglass", "Old Sajalni checks (30+ days)", "info"], ["slow", "clock", "Slow movers (30+ days in stock)", ""], ["repair", "wrench", "Repair list", "info"], ["defective", "x_circle", "Defective", "bad"]];
 function toolsPage() { if (!TLG.some(g => g[0] === TL.f)) TL.f = "to_check"; const saj = TL.f === "to_check" || TL.f === "old";
-  $("v").innerHTML = `<div class="exports"><div class="card"><div class="dev"><span class="d-ic">{{trend}}</span><div><b>Monthly report</b><small>PDF · sales, margin, cash, top models</small></div></div><div class="acts"><input type="month" id="mr_month" aria-label="Month" value="${today().slice(0, 7)}"><button class="pill g" onclick="monthReport()">{{printer}} PDF</button></div></div>${["stock", "sales", "tasjil"].map(k => `<div class="card"><div class="dev"><span class="d-ic">{{download}}</span><div><b>Export ${FN[k]}</b><small>${FN[k]}.csv · PDF</small></div></div><div class="acts"><button class="pill g" onclick="exportCsv('${k}')">{{download}} CSV</button><button class="pill g" onclick="exportPrint('${k}')">{{printer}} PDF</button></div></div>`).join("")}</div>
+  $("v").innerHTML = `<div class="exports"><div class="card"><div class="dev"><span class="d-ic">{{merge}}</span><div><b>Duplicate models</b><small id="mg_n">…</small></div></div><div class="acts"><button class="pill g" onclick="mgOpen()">{{merge}} Check</button></div></div><div class="card"><div class="dev"><span class="d-ic">{{trend}}</span><div><b>Monthly report</b><small>PDF · sales, margin, cash, top models</small></div></div><div class="acts"><input type="month" id="mr_month" aria-label="Month" value="${today().slice(0, 7)}"><button class="pill g" onclick="monthReport()">{{printer}} PDF</button></div></div>${["stock", "sales", "tasjil"].map(k => `<div class="card"><div class="dev"><span class="d-ic">{{download}}</span><div><b>Export ${FN[k]}</b><small>${FN[k]}.csv · PDF</small></div></div><div class="acts"><button class="pill g" onclick="exportCsv('${k}')">{{download}} CSV</button><button class="pill g" onclick="exportPrint('${k}')">{{printer}} PDF</button></div></div>`).join("")}</div>
   <div class="tl-cards">${TLG.map(([k, n, l, t]) => `<button type="button" class="card tj-card ${t}${TL.f === k ? " on" : ""}" aria-pressed="${TL.f === k}" onclick="tlSet('${k}')"><span class="k-ic ${t}">{{${n}}}</span><span class="tj-l">${l}</span><b class="big" id="tln_${k}">…</b></button>`).join("")}</div>
   <div class="card"><div class="bar"><div class="srch">{{search}}<input class="grow" aria-label="Search" placeholder="Search IMEI, S/N, model…" value="${esc(TL.q)}" oninput="clearTimeout(window.tq);window.tq=setTimeout(()=>{TL.q=this.value;TL.page=1;tlLoad()},250)"></div>
   ${saj ? `<button type="button" class="pill" onclick="openSajalni()">{{external}} Open sajalni.tn</button>` : ""}</div>
   <div class="scroll"><table class="tbl"><thead><tr><th>Phone</th><th>IMEI / S/N</th><th>Type &amp; supplier</th><th>Sajalni</th><th>${saj ? "Last check" : "Price"}</th><th></th></tr></thead><tbody id="tb"><tr><td colspan="6">…</td></tr></tbody></table></div><div class="pager" id="pg"></div></div>`;
-  tlLoad(); }
+  tlLoad(); mgCount(); }
 function tlSet(k) { TL.f = k; TL.page = 1; toolsPage(); }
+// ---------- same phone written in several ways ("Honor play20c" 4/64 = "Honor play20c 4/64"): one name with RAM/ROM ----------
+let MG = null;
+async function mgCount() { try { MG = await api("/devices/model-groups"); const e = $("mg_n"); if (e) e.textContent = MG.groups.length ? `${MG.phones} ${tx("phones to rename")}` : tx("All clean"); e.title = MG.groups.length ? `${MG.groups.length} ${tx("models to merge")}` : ""; } catch { const e = $("mg_n"); if (e) e.textContent = "—"; } }
+async function mgOpen() { if (!MG) await mgCount(); if (!MG) return; const g = MG.groups, c = MG.conflicts || [];
+  const rr = x => x.ram && x.rom ? `${x.ram}/${x.rom} Go` : x.rom ? `${x.rom} Go` : tx("RAM/ROM unknown");
+  modal(`<h3>{{merge}} Duplicate models</h3><p class="mut">Same phone, same RAM and ROM, written in different ways. Merging gives every phone (in stock and sold) one name with its RAM/ROM. Prices, sales and history do not change.</p>
+  ${g.length ? `<div class="mg-list">${g.map((x, i) => `<div class="mg-row"><div class="mg-main"><b>${esc(x.name)}</b><small>${rr(x)} · ${x.total} ${tx("phones")} (${x.in_stock} ${tx("in stock")})</small><div class="mg-names">${x.names.map(n => `<span class="mg-chip${n.name === x.name ? " ok" : ""}">${esc(n.name)} <b>×${n.count}</b></span>`).join("")}</div></div><button class="pill w" onclick="mgMerge([${JSON.stringify(x.id).replace(/"/g, "&quot;")}])">{{merge}} Merge</button></div>`).join("")}</div>
+    <div class="acts"><button class="pill" onclick="mgMerge(null)">{{merge}} ${tx("Merge all")} (${g.length})</button><button class="pill g" onclick="closeModal()">Close</button></div>`
+  : `<p><b>All model names are clean</b></p><div class="acts"><button class="pill g" onclick="closeModal()">Close</button></div>`}
+  ${c.length ? `<h4 class="df-h">Name and RAM/ROM do not match: check these phones</h4><table class="tbl flat mini">${c.map(x => `<tr><td>${esc(x.name)}</td><td><small>${tx("Fields:")} ${x.ram || "?"}/${x.rom || "?"} Go</small></td><td style="text-align:right">×${x.count}</td></tr>`).join("")}</table>` : ""}`); }
+async function mgMerge(ids) { const g = MG.groups.filter(x => !ids || ids.includes(x.id)), n = g.reduce((t, x) => t + x.to_fix, 0);
+  if (!ids && !await ask(`${n} ${tx("phones will be renamed in")} ${g.length} ${tx("models.")}`, { title: "Merge all duplicate models?", ok: "Merge all" })) return;
+  try { const r = await api("/devices/model-merge", { method: "POST", body: JSON.stringify({ ids }) }); toast(`${r.phones} ${tx("phones renamed")}`, true); MG = null; await mgCount(); mgOpen(); } catch (e) { toast(e.message); } }
 async function tlLoad() { const size = psize("tools"), f = TL.f, saj = f === "to_check" || f === "old";
   try { const [a, rc, dc] = await Promise.all([api("/alerts?days=30"), api("/devices?status=repair&page_size=1"), api("/devices?status=defective&page_size=1")]);
     const n = { to_check: (a.to_check || []).length, old: (a.old || []).length, slow: (a.slow || []).length, repair: rc.total, defective: dc.total };
@@ -880,7 +986,7 @@ const FR = { "Dashboard": "Tableau de bord", "Add phone": "Ajouter un téléphon
   "Sajalni status": "Statut Sajalni", "Password": "Mot de passe", "Search…": "Rechercher…", "Model": "Modèle", "Owner name": "Nom du propriétaire", "Client name": "Nom du client", "Sale price TND": "Prix de vente TND", "Purchase price TND": "Prix d'achat TND", "Expected sale TND": "Prix de vente prévu TND", "Supplier": "Fournisseur", "Reason (required)": "Motif (obligatoire)",
   "Color (pick or type)": "Couleur (choisir ou saisir)", "Scan or type IMEI / Serial Number": "Scanner ou saisir IMEI / N° de série", "Repaired phone (owner never collected it, it will be sold)": "Téléphone réparé (le client ne l'a pas récupéré, il sera vendu)", "IMEI 1, IMEI 2 and Serial Number are optional for repaired phones.": "IMEI 1, IMEI 2 et N° de série sont facultatifs pour les téléphones réparés.", "Sajalni status: not checked": "Statut Sajalni : non vérifié" };
 const RX = [[/^Welcome, (.*)$/, "Bienvenue, $1"]];
-let LANG = localStorage.getItem("lang") || "en";
+let LANG = localStorage.getItem("lang") || "fr";   // French by default; English stays one click away (profile menu)
 function tx(s) { const t = s.trim(); if (!t || LANG !== "fr") return s; if (FR[t]) return s.replace(t, FR[t]); for (const [r, v] of RX) if (r.test(t)) return s.replace(t, t.replace(r, v)); return s; }
 function trNode(n) { if (n.nodeType === 3) { const v = tx(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; return; } if (n.nodeType !== 1) return;
   for (const a of ["placeholder", "title"]) if (n.hasAttribute(a)) { const v = tx(n.getAttribute(a)); if (v !== n.getAttribute(a)) n.setAttribute(a, v); } n.childNodes.forEach(trNode); }
@@ -1025,7 +1131,7 @@ Object.assign(FR, { "Suppliers": "Fournisseurs", "Customers": "Clients", "Cash r
   "Day": "Jour", "Sales": "Ventes", "Refunds": "Remboursements", "refunds": "remboursements", "Total received": "Total encaissé", "No money received in this period": "Aucun encaissement sur cette période", "Choose another period.": "Choisissez une autre période.",
   "Monthly report": "Rapport mensuel", "PDF · sales, margin, cash, top models": "PDF · ventes, marge, caisse, meilleurs modèles", "Choose a month": "Choisissez un mois",
   "All your data (phones, sales, invoices, customers, repairs, instalments, suppliers) in one small file.": "Toutes vos données (téléphones, ventes, factures, clients, réparations, facilités, fournisseurs) dans un petit fichier.",
-  "Last backup: today": "Dernière sauvegarde : aujourd'hui", "Last backup:": "Dernière sauvegarde :", "days ago": "jours", "Make one now and keep it somewhere safe.": "Faites-en une maintenant et gardez-la en lieu sûr.", "Create a backup now": "Créer une sauvegarde maintenant",
+  "Last backup: today": "Dernière sauvegarde : aujourd'hui", "Last backup:": "Dernière sauvegarde : il y a", "days ago": "jours", "Make one now and keep it somewhere safe.": "Faites-en une maintenant et gardez-la en lieu sûr.", "Create a backup now": "Créer une sauvegarde maintenant",
   "Last backups": "Dernières sauvegardes", "Credit notes": "Avoirs", "No credit note": "Aucun avoir",
   "When": "Quand", "What": "Quoi", "Who": "Qui", "Sajalni": "Sajalni", "Nothing yet": "Rien pour l'instant", "Actions in the app will show here.": "Les actions faites dans l'application s'affichent ici.",
   "Phone added": "Téléphone ajouté", "Phone edited": "Téléphone modifié", "Phone deleted": "Téléphone supprimé", "Phone status changed": "Statut du téléphone changé", "Sajalni changed": "Sajalni modifié", "Sajalni check": "Vérification Sajalni", "Phone sold": "Téléphone vendu",
@@ -1056,4 +1162,63 @@ Object.assign(FR, { "Slow movers (30+ days)": "Stock lent (30 jours et plus)", "
   "Per page": "Par page", "Previous page": "Page précédente", "Next page": "Page suivante", "Sajalni: to check": "Sajalni : à vérifier", "Reference / message (optional)": "Référence / message (facultatif)" });
 Object.assign(FR, { "Filters": "Filtres", "Type": "Type", "Model": "Modèle", "All models": "Tous les modèles", "Purchase date": "Date d'achat", "Sale date": "Date de vente", "Clear filters": "Effacer les filtres",
   "No phone matches": "Aucun téléphone trouvé", "Change or clear the filters.": "Modifiez ou effacez les filtres." });
+
+Object.assign(FR, { "Download the data": "Télécharger les données", "The file goes to your Downloads folder. Copy it to a USB key or Google Drive.": "Le fichier arrive dans vos Téléchargements. Copiez-le sur une clé USB ou Google Drive.",
+  "Download": "Télécharger", "Send on WhatsApp": "Envoyer sur WhatsApp", "You choose the contact and send the file yourself.": "Vous choisissez le contact et envoyez le fichier vous-même.",
+  "Automatic sending": "Envoi automatique", "A WhatsApp message with a download link goes to": "Un message WhatsApp avec un lien de téléchargement part vers",
+  ", and every Sunday at 21:00 without you doing anything.": ", et chaque dimanche à 21h sans rien faire.", "Send now": "Envoyer maintenant",
+  "Not set up yet: follow the 3 steps below once (10 minutes).": "Pas encore configuré : suivez une seule fois les 3 étapes ci-dessous (10 minutes).", "See how": "Voir comment",
+  "How it works": "Comment ça marche", "Set it up once": "Configuration (une seule fois)",
+  "SmartStock collects every table into one file (smartstock-sauvegarde-date.json.gz, about 100 to 300 KB) and your browser saves it. Nothing leaves your computer.": "SmartStock rassemble toutes les tables dans un seul fichier (smartstock-sauvegarde-date.json.gz, environ 100 à 300 Ko) et votre navigateur l'enregistre. Rien ne quitte votre ordinateur.",
+  "On a phone: the share menu opens, choose WhatsApp then the contact. On a computer: the file is downloaded and WhatsApp Web opens on the shop's number with the message ready; attach the file from Downloads and send.": "Sur téléphone : le menu Partager s'ouvre, choisissez WhatsApp puis le contact. Sur ordinateur : le fichier est téléchargé et WhatsApp Web s'ouvre sur le numéro de la boutique avec le message prêt ; joignez le fichier depuis Téléchargements et envoyez.",
+  "WhatsApp does not let a website send a file by itself. So the server saves the file in your Supabase storage (private) and sends a WhatsApp text to the shop's number with a download link valid 7 days. Files older than 60 days are deleted.": "WhatsApp ne permet pas à un site d'envoyer un fichier tout seul. Le serveur enregistre donc le fichier dans votre stockage Supabase (privé) et envoie un message WhatsApp au numéro de la boutique avec un lien de téléchargement valable 7 jours. Les fichiers de plus de 60 jours sont supprimés.",
+  "On the phone with WhatsApp": "Sur le téléphone avec WhatsApp", ": open callmebot.com, add the CallMeBot number shown there to your contacts and send it the message below. The bot answers with your apikey.": " : ouvrez callmebot.com, ajoutez à vos contacts le numéro CallMeBot indiqué sur le site et envoyez-lui le message ci-dessous. Le bot répond avec votre apikey.",
+  "On Render (backend > Environment): add CALLMEBOT_APIKEY = your apikey, and BACKUP_CRON_KEY = a long secret word you invent. Save, Render restarts.": "Sur Render (backend > Environment) : ajoutez CALLMEBOT_APIKEY = votre apikey, et BACKUP_CRON_KEY = un long mot secret que vous inventez. Enregistrez, Render redémarre.",
+  "For every Sunday: on GitHub (repository > Settings > Secrets and variables > Actions) add BACKUP_URL = https://smartphone-manager.onrender.com/api/v1/backup/cron and BACKUP_KEY = the same secret word. Then Actions > Weekly backup > Run workflow to test.": "Pour chaque dimanche : sur GitHub (dépôt > Settings > Secrets and variables > Actions) ajoutez BACKUP_URL = https://smartphone-manager.onrender.com/api/v1/backup/cron et BACKUP_KEY = le même mot secret. Puis Actions > Weekly backup > Run workflow pour tester.",
+  "The link gives access to all your data: do not forward that message.": "Le lien donne accès à toutes vos données : ne transférez pas ce message.",
+  "Automatic WhatsApp is not set up yet (CALLMEBOT_APIKEY missing on Render)": "L'envoi WhatsApp automatique n'est pas encore configuré (CALLMEBOT_APIKEY manquant sur Render)",
+  "WhatsApp refused the message: check CALLMEBOT_APIKEY and WHATSAPP_PHONE on Render": "WhatsApp a refusé le message : vérifiez CALLMEBOT_APIKEY et WHATSAPP_PHONE sur Render" });
+RX.push([/^Sent to WhatsApp \((\d+) KB\)$/, "Envoyé sur WhatsApp ($1 Ko)"]);
+Object.assign(FR, { "Quote": "Devis", "Credit note": "Avoir", "Duplicate models": "Modèles en double", "models to merge": "modèles à fusionner", "phones to rename": "téléphones à renommer", "All clean": "Tout est propre", "phones": "téléphones",
+  "All model names are clean": "Tous les noms de modèles sont propres", "RAM/ROM unknown": "RAM/ROM inconnue", "Merge": "Fusionner", "Merge all": "Tout fusionner",
+  "Same phone, same RAM and ROM, written in different ways. Merging gives every phone (in stock and sold) one name with its RAM/ROM. Prices, sales and history do not change.": "Même téléphone, même RAM et ROM, écrit de plusieurs façons. La fusion donne à chaque téléphone (en stock et vendu) un seul nom avec sa RAM/ROM. Les prix, ventes et historiques ne changent pas.",
+  "Name and RAM/ROM do not match: check these phones": "Le nom et la RAM/ROM ne correspondent pas : vérifiez ces téléphones", "Fields:": "Champs :",
+  "phones will be renamed in": "téléphones seront renommés dans", "models.": "modèles.", "Merge all duplicate models?": "Fusionner tous les modèles en double ?", "phones renamed": "téléphones renommés",
+  "Open the PDF, then Print from its menu": "Ouvrez le PDF, puis Imprimer depuis son menu" });
+Object.assign(FR, { "An Excel file with one sheet per list: stock, sales, invoices, customers, suppliers... Copy it to a USB key or Google Drive.": "Un fichier Excel avec une feuille par liste : stock, ventes, factures, clients, fournisseurs... Copiez-le sur une clé USB ou Google Drive.",
+  "Download Excel": "Télécharger Excel", "Technical copy (JSON)": "Copie technique (JSON)", "The Excel file is ready to send: you choose the contact and send it yourself.": "Le fichier Excel est prêt à envoyer : vous choisissez le contact et l'envoyez vous-même.",
+  "The Excel file is sent by": "Le fichier Excel est envoyé par", "Not set up yet: choose one way below and set it up once (10 minutes).": "Pas encore configuré : choisissez un moyen ci-dessous et configurez-le une seule fois (10 minutes).",
+  "SmartStock puts every list in one Excel file (one sheet each: Résumé, Stock, Ventes, Tous les téléphones, Factures, Clients, Réparations, Facilités, Fournisseurs, Sajalni) and your browser saves it. The technical copy (JSON) holds exactly the same data in the format used to restore the database.": "SmartStock met chaque liste dans un seul fichier Excel (une feuille chacune : Résumé, Stock, Ventes, Tous les téléphones, Factures, Clients, Réparations, Facilités, Fournisseurs, Sajalni) et votre navigateur l'enregistre. La copie technique (JSON) contient exactement les mêmes données, au format qui sert à restaurer la base.",
+  "The server makes the Excel file, keeps it 60 days in your Supabase storage (private) and sends it by the way you set up below. With BACKUP_CRON_KEY and the GitHub step it also runs every Sunday at 21:00.": "Le serveur fabrique le fichier Excel, le garde 60 jours dans votre stockage Supabase (privé) et l'envoie par le moyen configuré ci-dessous. Avec BACKUP_CRON_KEY et l'étape GitHub, il le fait aussi chaque dimanche à 21h.",
+  "Set it up once: choose one way": "Configuration (une seule fois) : choisissez un moyen",
+  "TextMeBot (recommended, 1 $/month)": "TextMeBot (recommandé, 1 $/mois)", ": the Excel file itself arrives in WhatsApp": " : le fichier Excel arrive directement dans WhatsApp",
+  ". On textmebot.com click Request ApiKey (2 days free to test), link your WhatsApp with the QR code from the email, choose the 1 $ plan (yourself only). On Render add TEXTMEBOT_APIKEY = your apikey.": ". Sur textmebot.com cliquez Request ApiKey (2 jours gratuits pour tester), reliez votre WhatsApp avec le QR code reçu par e-mail, choisissez l'offre à 1 $ (vous seul). Sur Render ajoutez TEXTMEBOT_APIKEY = votre apikey.",
+  "Telegram (free)": "Telegram (gratuit)", ": the Excel file itself arrives in Telegram. In Telegram open @BotFather, send /newbot and copy the token. Send any message to your new bot, then open api.telegram.org/bot(TOKEN)/getUpdates and copy the chat id. On Render add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.": " : le fichier Excel arrive directement dans Telegram. Dans Telegram ouvrez @BotFather, envoyez /newbot et copiez le token. Envoyez un message à votre nouveau bot, puis ouvrez api.telegram.org/bot(TOKEN)/getUpdates et copiez le chat id. Sur Render ajoutez TELEGRAM_BOT_TOKEN et TELEGRAM_CHAT_ID.",
+  "CallMeBot (free, link only)": "CallMeBot (gratuit, lien seulement)", ": a WhatsApp text with the download link. Their bot is often full: try again in a few days. On Render add CALLMEBOT_APIKEY.": " : un message WhatsApp avec le lien de téléchargement. Leur bot est souvent complet : réessayez dans quelques jours. Sur Render ajoutez CALLMEBOT_APIKEY.",
+  "Every Sunday automatically": "Chaque dimanche automatiquement", "On Render add BACKUP_CRON_KEY = a long secret word you invent.": "Sur Render ajoutez BACKUP_CRON_KEY = un long mot secret que vous inventez.",
+  "On GitHub (repository > Settings > Secrets and variables > Actions) add BACKUP_URL = https://smartphone-manager.onrender.com/api/v1/backup/cron and BACKUP_KEY = the same secret word. Then Actions > Weekly backup > Run workflow to test.": "Sur GitHub (dépôt > Settings > Secrets and variables > Actions) ajoutez BACKUP_URL = https://smartphone-manager.onrender.com/api/v1/backup/cron et BACKUP_KEY = le même mot secret. Puis Actions > Weekly backup > Run workflow pour tester.",
+  "You can set up several ways: the file goes to each one. If one is down, the others still get it.": "Vous pouvez configurer plusieurs moyens : le fichier part vers chacun. Si l'un ne marche pas, les autres le reçoivent quand même.",
+  "The download link gives access to all your data: do not forward those messages.": "Le lien de téléchargement donne accès à toutes vos données : ne transférez pas ces messages.",
+  "Sent by": "Envoyé par", "Automatic sending is not set up yet (TEXTMEBOT_APIKEY, TELEGRAM_BOT_TOKEN or CALLMEBOT_APIKEY missing on Render)": "L'envoi automatique n'est pas encore configuré (TEXTMEBOT_APIKEY, TELEGRAM_BOT_TOKEN ou CALLMEBOT_APIKEY manquant sur Render)" });
+Object.assign(FR, { "All your data (phones, sales, invoices, customers, repairs, instalments, suppliers) in one Excel file.": "Toutes vos données (téléphones, ventes, factures, clients, réparations, facilités, fournisseurs) dans un fichier Excel.",
+  "The app prepares the Excel file and opens WhatsApp: you choose the contact and press send.": "L'application prépare le fichier Excel et ouvre WhatsApp : vous choisissez le contact et appuyez sur envoyer.",
+  "1. Press Send on WhatsApp: the app prepares the file (a few seconds). 2. Press Open WhatsApp. 3. In WhatsApp, choose the contact (yourself, the shop number, anyone) and send.": "1. Appuyez sur Envoyer sur WhatsApp : l'application prépare le fichier (quelques secondes). 2. Appuyez sur Ouvrir WhatsApp. 3. Dans WhatsApp, choisissez le contact (vous-même, le numéro de la boutique, n'importe qui) et envoyez.",
+  "On a phone, the Excel file itself is attached to the message. On a computer, browsers do not allow attaching a file to WhatsApp, so the message contains a download link to the Excel file (valid 7 days); the file is also kept 60 days in your Supabase storage.": "Sur téléphone, le fichier Excel lui-même est joint au message. Sur ordinateur, les navigateurs ne permettent pas de joindre un fichier à WhatsApp : le message contient donc un lien de téléchargement du fichier Excel (valable 7 jours) ; le fichier est aussi gardé 60 jours dans votre stockage Supabase.",
+  "The download link gives access to all your data: send it only to people you trust.": "Le lien de téléchargement donne accès à toutes vos données : envoyez-le seulement à des personnes de confiance.",
+  "Open WhatsApp": "Ouvrir WhatsApp", "Copy the message": "Copier le message", "Backup ready": "Sauvegarde prête", "Open WhatsApp, choose the contact, then send.": "Ouvrez WhatsApp, choisissez le contact, puis envoyez.",
+  "Message copied": "Message copié", "Copy failed": "Copie impossible" });
+Object.assign(FR, { "Invoice type": "Type de facture", "Normal": "Normale", "Declared": "Déclarée", "Invoice number *": "N° de facture *", "e.g. 2026/045": "ex. 2026/045",
+  "Declared invoice: you type its number (declaration).": "Facture déclarée : vous saisissez son numéro (déclaration).", "Normal invoice: numbered automatically (T series).": "Facture normale : numérotée automatiquement (série T).",
+  "VAT rate": "Taux de TVA", "Custom rate…": "Taux personnalisé…", "Rate %": "Taux %", "Comment": "Commentaire", "e.g. special rate": "ex. taux spécial",
+  "Enter a VAT rate between 0 and 100 %.": "Entrez un taux de TVA entre 0 et 100 %.", "Enter the invoice number (declared invoice).": "Entrez le numéro de la facture (facture déclarée).",
+  "Delete this invoice?": "Supprimer cette facture ?", "will be deleted.": "sera supprimé.", "will be deleted. The next invoice will take its number, so no number is missing.": "sera supprimée. La prochaine facture reprendra son numéro : aucun numéro ne manquera.",
+  "deleted": "supprimée", "Quote saved:": "Devis enregistré :", "Invoice saved:": "Facture enregistrée :", "Quote deleted": "Devis supprimé", "All invoices": "Toutes les factures", "All": "Toutes", "Sections": "Sections", "Customers list": "Liste des clients",
+  "switched on": "activés", "switched off": "désactivés",
+  "Only the last invoice can be deleted (otherwise a number would be missing)": "Seule la dernière facture peut être supprimée (sinon un numéro manquerait)",
+  "This invoice belongs to a phone sale: cancel the sale instead (Sold phones)": "Cette facture appartient à une vente de téléphone : annulez plutôt la vente (Téléphones vendus)",
+  "A credit note cannot be deleted": "Un avoir ne peut pas être supprimé", "Enter the invoice number (declared invoice)": "Entrez le numéro de la facture (facture déclarée)",
+  "Invoice number: letters, digits, / . - only": "N° de facture : lettres, chiffres, / . - seulement",
+  "Run database migration 012 first (VAT rate and declared invoices)": "Lancez d'abord la migration 012 de la base (taux de TVA et factures déclarées)",
+  "Run database migration 012 first (settings)": "Lancez d'abord la migration 012 de la base (paramètres)" });
+RX.push([/^Invoice number (.+) already exists$/, "Le n° de facture $1 existe déjà"]);
 boot();

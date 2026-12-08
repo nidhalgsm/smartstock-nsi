@@ -1050,11 +1050,22 @@ input:focus, select:focus, textarea:focus { border-color: var(--ac); box-shadow:
 .addp { height: 32px; }
 .tbl.mini td { padding: 8px 10px; font-size: .86rem; }
 .sup-tot { margin: 4px 0 6px; max-width: none; }
-.bk { display: grid; gap: 14px; }
-.bk-st { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r); background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); }
-.bk-st b { display: block; } .bk-st small { color: var(--ink2); }
+/* backups page (class "bkp": ".bk" is the back of the login phone drawing) */
+.bkp { display: grid; gap: 16px; max-width: 980px; }
+.bkp-st { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+.bkp-st b { display: block; } .bkp-st small { color: var(--ink2); }
+.bkp-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.bkp-a { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; }
+.bkp-a .d-ic { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink2); }
+.bkp-a p { margin: 0 0 6px; color: var(--ink2); font-size: .88rem; line-height: 1.5; flex: 1; }
+.bkp-a .pill { margin-top: auto; }
+.bkp-how { padding: 16px 18px; }
+.bkp-how summary { cursor: pointer; list-style-position: inside; }
+.bkp-how h4 { margin: 16px 0 4px; font-size: .92rem; }
+.bkp-how p, .bkp-how li { margin: 0; color: var(--ink2); font-size: .88rem; line-height: 1.55; max-width: 75ch; }
+.bkp-how ol { margin: 4px 0 8px; padding-left: 20px; display: grid; gap: 6px; }
+@media (max-width: 860px) { .bkp-acts { grid-template-columns: 1fr; } }
 .bk-st.warn { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warn) 45%, transparent); }
-.bk-help { margin: 0; font-size: .86rem; line-height: 1.55; }
 .cash-custom { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
 .cash-custom label { flex: 1 1 180px; } .cash-custom label > span { display: block; margin: 0 2px 4px; font-size: .8rem; color: var(--ink2); }
 .cash-custom input { margin: 0; }
@@ -1062,3 +1073,35 @@ input:focus, select:focus, textarea:focus { border-color: var(--ac); box-shadow:
 .act-seg { flex-wrap: wrap; }
 .exports input[type=month] { width: auto; flex: 1; margin: 0; height: 40px; }
 @media (max-width: 1100px) { .tl-cards.in-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* v20: print straight to the printer (hidden frame), duplicate models */
+.print-frame { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+.mg-list { display: grid; gap: 8px; max-height: min(52vh, 520px); overflow: auto; margin: 12px 0; }
+.mg-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r); background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); }
+.mg-main { flex: 1; min-width: 0; }
+.mg-main > b { display: block; } .mg-main > small { color: var(--ink2); }
+.mg-names { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mg-chip { font-size: .8rem; padding: 2px 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink2); text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--ink2) 50%, transparent); }
+.mg-chip.ok { text-decoration: none; color: var(--ink); }
+.mg-chip b { font-weight: 600; }
+@media (max-width: 640px) { .mg-row { flex-direction: column; align-items: stretch; } }
+.bkp-a .pill { max-width: 100%; }
+.bkp-acts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 860px) { .bkp-acts.two { grid-template-columns: 1fr; } }
+a.pill { text-decoration: none; }
+/* v23: device name + RAM/ROM + colour on one line */
+.dname { line-height: 1.7; }
+.dname .dtail { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; vertical-align: 1px; margin-left: 2px; }
+.dname .dsp { font-size: .8rem; font-weight: 600; color: var(--ink2); padding: 1px 7px; border-radius: 6px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; }
+.dname .cdot { margin: 0; }
+/* filters: small RAM / ROM selects */
+.fgrp.sm { flex: 0 1 130px; }
+/* invoices: type (normal / declared), VAT rate, declared tag */
+.df-type { display: grid; gap: 8px; }
+.df-type > span { font-size: .8rem; font-weight: 600; color: var(--ink2); }
+.df-type .seg { justify-self: start; }
+.df-tva { align-items: end; }
+.df-tvac { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+.tag.decl { display: inline-block; font-size: .7rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; color: var(--ac2); background: var(--ac-soft); vertical-align: 1px; }
+/* menu: small section title */
+.mi-h { margin: 6px 12px 2px; font-size: .72rem; font-weight: 600; color: var(--mut); }
+.tbl td:has(> .dname) { min-width: 230px; }

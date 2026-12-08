@@ -112,7 +112,8 @@ def sellers(user=Depends(current_user)):
 @router.get("")
 def list_sales(q: Optional[str] = None, page: int = 1, page_size: int = 10, date_from: Optional[str] = None,
                date_to: Optional[str] = None, model: Optional[str] = None, category: Optional[Literal["tunisien", "parallele"]] = None,
-               seller: Optional[str] = None, no_price: bool = False, user=Depends(current_user)):
+               seller: Optional[str] = None, no_price: bool = False, ram: Optional[int] = None, rom: Optional[int] = None,
+               user=Depends(current_user)):
     """Sold phones: device data + latest sale, newest first, paginated."""
     qry = sb.table("devices").select("*, sales!inner(*)", count="exact").eq("status", "sold").is_("sales.cancelled_at", "null").order("updated_at", desc=True)
     if no_price:
@@ -122,6 +123,10 @@ def list_sales(q: Optional[str] = None, page: int = 1, page_size: int = 10, date
     for col, val in (("model", norm_model(model)), ("sales.seller_name", norm_model(seller))):
         if val:  # exact name, upper/lower case ignored
             qry = qry.eq(col, val) if "*" in val else qry.ilike(col, like_escape(val))
+    if ram:
+        qry = qry.eq("ram", ram)
+    if rom:
+        qry = qry.eq("rom", rom)
     if clean_date(date_from):
         qry = qry.gte("sales.sale_date", date_from)
     if clean_date(date_to):

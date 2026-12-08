@@ -1,0 +1,23 @@
+# OPTIONAL weekly automatic backup (does nothing until the secrets below exist): every Sunday at 21:00 (Tunis), SmartStock saves all its data in Supabase Storage
+# and sends a WhatsApp message with the download link to the shop's number.
+# Needs two repository secrets (GitHub > Settings > Secrets and variables > Actions):
+#   BACKUP_URL = https://smartphone-manager.onrender.com/api/v1/backup/cron
+#   BACKUP_KEY = the same value as BACKUP_CRON_KEY on Render
+name: Weekly backup
+on:
+  schedule:
+    - cron: "0 20 * * 0"      # Sunday 20:00 UTC = 21:00 in Tunis
+  workflow_dispatch: {}       # "Run workflow" button to test it now
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake the server (Render free plan sleeps)
+        run: '[ -n "$BACKUP_URL" ] || { echo "Not set up: nothing to do"; exit 0; }; curl -s -o /dev/null --max-time 90 "${BACKUP_URL%/api/v1/backup/cron}/health" || true'
+        env:
+          BACKUP_URL: ${{ secrets.BACKUP_URL }}
+      - name: Backup and send to WhatsApp
+        run: '[ -n "$BACKUP_URL" ] || exit 0; curl -fsS -X POST "$BACKUP_URL" -H "X-Cron-Key: $BACKUP_KEY" --max-time 180 --retry 3 --retry-delay 30 --retry-all-errors'
+        env:
+          BACKUP_URL: ${{ secrets.BACKUP_URL }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
