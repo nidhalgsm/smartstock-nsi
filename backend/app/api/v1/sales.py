@@ -120,9 +120,12 @@ def list_sales(q: Optional[str] = None, page: int = 1, page_size: int = 10, date
         qry = qry.is_("sales.sale_price", "null")
     if category:
         qry = qry.eq("category", category)
-    for col, val in (("model", norm_model(model)), ("sales.seller_name", norm_model(seller))):
-        if val:  # exact name, upper/lower case ignored
-            qry = qry.eq(col, val) if "*" in val else qry.ilike(col, like_escape(val))
+    if norm_model(model):  # one model = every way it is written
+        from .devices import model_ids
+        qry = qry.in_("id", model_ids(model, "sold"))
+    if norm_model(seller):  # exact name, upper/lower case ignored
+        val = norm_model(seller)
+        qry = qry.eq("sales.seller_name", val) if "*" in val else qry.ilike("sales.seller_name", like_escape(val))
     if ram:
         qry = qry.eq("ram", ram)
     if rom:

@@ -164,3 +164,8 @@ To change an image: replace it in `design/` and run `python tools/build_assets.p
 - **Stock / Vendus / Sajalni / Tableau de bord**: name, RAM/ROM and colour on one line ("Vivo y05e  4/64 Go ●"); RAM and ROM filters.
 - Excel backup: Factures sheet has the invoice type, manual number and VAT rate.
 - **Migration 012** (`database/migrations/012_invoice_vat_declared_settings.sql`). Deploy guide: `DEPLOY.md`.
+
+## v24 — Model filter without duplicates
+- Stock / Vendus / Sajalni model filter: one line per **name + RAM/ROM**, whatever the spelling or case
+  ("Honor play10" with 3/64 + "HONOR PLAY10 3GB/64GB" → "Honor play10 3/64 (3)"). Choosing it shows every phone of the group.
+  Same rule as Outils > Modèles en double (which renames the phones for good). No migration.

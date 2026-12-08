@@ -90,6 +90,8 @@ const RR_END = /\s*\(?\s*(\d{1,2})\s*(?:gb|go|g)?\s*(?:ram)?\s*[\/+\-]\s*(\d{2,4
 function devSplit(x) { let name = String(x.model || "").trim(), ram = +x.ram || 0, rom = +x.rom || 0; const m = name.match(RR_END);
   if (m && m.index > 0) { const r = +m[1], o = /t/i.test(m[2]) ? 1024 : +m[2]; if ((!ram || ram === r) && (!rom || rom === o)) { name = name.slice(0, m.index).trim(); ram = ram || r; rom = rom || o; } }
   const R2 = v => v === 1024 ? "1T" : v; return { name, spec: ram && rom ? `${ram}/${R2(rom)} Go` : rom ? `${R2(rom)} Go` : ram ? `${ram} Go RAM` : "" }; }
+// same model whatever the spelling: "HONOR PLAY20C 4GB/64GB" = "Honor play20c 4/64"
+const mkey = v => { const d = devSplit({ model: v }); return d.name.toLowerCase().replace(/[^a-z0-9+]/g, "") + "|" + d.spec; };
 const devLine = x => { const d = devSplit(x), tail = (d.spec ? `<span class="dsp">${d.spec}</span>` : "") + swatch(x.color);
   return `<span class="dname"><b>${esc(d.name || "—")}</b>${tail ? ` <span class="dtail">${tail}</span>` : ""}</span>`; };   // RAM/ROM + colour never split
 // colour name in French for a colour saved as "#012f7b" (invoices, Excel)
@@ -318,8 +320,8 @@ function updF(kind) { const n = nFilters(kind), b = $("fbtn"), c = $("fcnt"), x 
 async function fillOpts(kind) { const st = L[kind], cat = st.cat && st.cat !== "repaired" ? "&category=" + st.cat : "", status = kind === "sold" ? "sold" : "in_stock";
   await Promise.all(FSPEC[kind].filter(f => FSEL[f]).map(async f => { try {
     const r = await api(f === "seller" ? "/sales/sellers" : `/devices/values?field=${f}&status=${status}${cat}`), m = Array.isArray(r) ? r : [], sel = $("f_" + f); if (!sel) return;
-    const cur = (st[f] || "").toLowerCase(); let found = false;
-    const opts = m.map(x => { const on = cur !== "" && x.value.toLowerCase() === cur; if (on) found = true; return `<option value="${esc(x.value)}" ${on ? "selected" : ""}>${esc(x.value)} (${x.count})</option>`; });
+    const same = f === "model" ? (a, b) => mkey(a) === mkey(b) : (a, b) => a.toLowerCase() === b.toLowerCase(); let found = false;
+    const opts = m.map(x => { const on = !!st[f] && same(x.value, st[f]); if (on) { found = true; if (st[f] !== x.value) { st[f] = x.value; updF(kind); } } return `<option value="${esc(x.value)}" ${on ? "selected" : ""}>${esc(x.value)} (${x.count})</option>`; });
     if (st[f] && !found) opts.unshift(`<option value="${esc(st[f])}" selected>${esc(st[f])} (0)</option>`);   // chosen name has no phone left with these filters
     sel.innerHTML = `<option value="">${FSEL[f][1]} (${m.length})</option>` + opts.join("");
   } catch (e) { toast(e.message); } })); }

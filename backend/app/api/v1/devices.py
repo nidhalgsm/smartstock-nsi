@@ -62,9 +62,11 @@ def list_devices(status: Optional[str] = None, category: Optional[str] = None, q
         qry = qry.eq("category", category)
     if sajalni:
         qry = saj_filter(qry, sajalni)
-    for col, val in (("model", norm_model(model)), ("supplier_name", norm_model(supplier))):
-        if val:  # exact name, upper/lower case ignored
-            qry = qry.eq(col, val) if "*" in val else qry.ilike(col, like_escape(val))
+    if norm_model(model):  # one model = every way it is written ("Honor play10" 3/64 = "HONOR PLAY10 3GB/64GB")
+        qry = qry.in_("id", model_ids(model, status))
+    if norm_model(supplier):  # exact name, upper/lower case ignored
+        val = norm_model(supplier)
+        qry = qry.eq("supplier_name", val) if "*" in val else qry.ilike("supplier_name", like_escape(val))
     if ram:
         qry = qry.eq("ram", ram)
     if rom:
@@ -106,13 +108,47 @@ def stock_models(category: Optional[Literal["tunisien", "parallele"]] = None, us
     return group_models(r["model"] for r in fetch_all(q))
 
 
+NO_ID = "00000000-0000-0000-0000-000000000000"
+
+
+def model_groups_of(rows):
+    """Phones grouped as ONE model per name + RAM/ROM, whatever the spelling: {key: {"name": shown name, "ids": [...]}}."""
+    groups = {}
+    for r in rows:
+        key, ram, rom, base, _ = device_model(r.get("model"), r.get("ram"), r.get("rom"))
+        if key:
+            g = groups.setdefault((key, ram, rom), {"bases": Counter(), "ids": [], "ram": ram, "rom": rom})
+            g["bases"][base] += 1
+            g["ids"].append(r["id"])
+    for g in groups.values():
+        g["name"] = model_name(_best_base(g["bases"]), g["ram"], g["rom"])
+    return groups
+
+
+def model_ids(model, status=None):
+    """Ids of the phones of one model (filter): same name + RAM/ROM, any spelling. Never empty (no match = no phone)."""
+    key, ram, rom, base, _ = device_model(norm_model(model))
+    first = like_escape((base.split() or [""])[0][:20])
+
+    def q():
+        x = sb.table("devices").select("id,model,ram,rom").is_("deleted_at", "null").ilike("model", first + "*")
+        return (x.eq("status", status) if status else x).order("id")
+    g = model_groups_of(fetch_all(q)).get((key, ram, rom))
+    return (g["ids"] if g else []) or [NO_ID]
+
+
 @router.get("/values")
 def values(field: Literal["model", "supplier"] = "model", status: Literal["in_stock", "sold"] = "in_stock",
            category: Optional[Literal["tunisien", "parallele"]] = None, user=Depends(current_user)):
-    """Names that exist in the database, with how many phones each (filter lists: models, suppliers)."""
-    if field == "model" and status == "in_stock":
-        return [{"value": e["model"], "count": e["count"]} for e in stock_models(category, user)]
-    col = "model" if field == "model" else "supplier_name"
+    """Names that exist in the database, with how many phones each (filter lists: models, suppliers).
+    Models: one entry per name + RAM/ROM, so "Honor play10" (3/64) and "HONOR PLAY10 3GB/64GB" are one line."""
+    if field == "model":
+        def qm():
+            x = sb.table("devices").select("id,model,ram,rom").eq("status", status).is_("deleted_at", "null").not_.is_("model", "null")
+            return (x.eq("category", category) if category else x).order("id")
+        groups = model_groups_of(fetch_all(qm)).values()
+        return sorted(({"value": g["name"], "count": len(g["ids"])} for g in groups), key=lambda e: e["value"].lower())
+    col = "supplier_name"
     def q():
         x = sb.table("devices").select(col).eq("status", status).is_("deleted_at", "null").not_.is_(col, "null")
         return (x.eq("category", category) if category else x).order("id")
@@ -124,8 +160,8 @@ _SCHEMA_RAM, _SCHEMA_ROM = {2, 3, 4, 6, 8, 12, 16}, {32, 64, 128, 256, 512}  # v
 
 
 def _best_base(bases: Counter):
-    """Spelling kept for a group: the most used; on a tie, a normal-case one ('Honor Play20c' before 'HONOR PLAY20C')."""
-    return max(bases.items(), key=lambda kv: (kv[1], not kv[0].isupper() and not kv[0].islower(), not kv[0].isupper(), kv[0]))[0]
+    """Spelling kept for a group: a normal-case one first ('Honor Play10' before 'HONOR PLAY10'), then the most used."""
+    return max(bases.items(), key=lambda kv: (not kv[0].isupper(), kv[1], not kv[0].islower(), kv[0]))[0]
 
 
 def canon_model(name, ram, rom):
