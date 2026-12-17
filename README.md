@@ -169,3 +169,39 @@ To change an image: replace it in `design/` and run `python tools/build_assets.p
 - Stock / Vendus / Sajalni model filter: one line per **name + RAM/ROM**, whatever the spelling or case
   ("Honor play10" with 3/64 + "HONOR PLAY10 3GB/64GB" → "Honor play10 3/64 (3)"). Choosing it shows every phone of the group.
   Same rule as Outils > Modèles en double (which renames the phones for good). No migration.
+
+## v25 — No more false "database needs an update" banner
+- `/system/check` only reports a migration as missing when the database answers that the column / table / function
+  does not exist (42703, 42P01, PGRST20x). A network error (Render waking up, timeout) is retried once, never shown as a
+  missing migration, and that uncertain answer is not cached. The banner is in French, ignores the optional 007/008,
+  and disappears once the database is up to date.
+
+## v26 — Marques, filtres propres, timbre, arabe dans les PDF, facilités
+- **Marques** (migration 013): `brands` table + `devices.brand`, filled for existing phones from the model's first word
+  (Galaxy → Samsung, Redmi → Xiaomi...). Phone form: brand list (guessed from the model until chosen). New page **Marques**
+  (Inventaire): add, rename (renames the phones too), delete if unused.
+- **Filtre Marque** replaces the Modèle filter (Stock, Vendus, Sajalni), with "Sans marque". Filters are no longer saved:
+  they start empty after a refresh and each time you leave a page.
+- **Timbre fiscal**: always on an invoice, never on a quote (server-side rule; no more checkbox).
+- **Arabic in PDFs**: text Helvetica cannot write is drawn by the browser (joined letters, right to left) and placed as a sharp picture.
+- **Caisse**: most recent day first.
+- **Facilités**: a sale on instalments enters the revenue / margin (dashboard, monthly report) on the day it is fully paid.
+- **Vendre**: suggestions while typing (IMEI, serial, model); instalment fields only show when "Vendre en facilité" is ticked
+  (global fix: `[hidden]` now always hides).
+- **Ajouter un téléphone**: supplier phone number; a Tunisian phone is always "Autorisé" (locked), only a Parallèle one is chosen.
+- Search accepts "/" (e.g. "play20c 4/64").
+
+## v27 — Nouveau design léger
+- Fond clair et aéré, police DM Sans, une seule couleur d'accent (bleu).
+- Menu sans cadre ni titres : les pages du quotidien, puis « Plus » pour Marques, Fournisseurs, Clients, Garantie, Outils, Sauvegardes.
+- Accueil : grands chiffres sans cadre, courbe simple, « À faire » ne montre que ce qui demande une action.
+- Listes : pastilles Tous / Tunisien / Parallèle / Réparés, un seul bouton (Vendre ou Facture) et les autres actions dans « ⋯ ».
+- Téléphone : barre flottante avec Vendre au centre. Mode sombre revu.
+- Aucun changement de base de données ni du serveur.
+
+## v28 — Design « Sidi Bou Saïd »
+- Menu bleu nuit avec les sections, fond papier clair, police Fira Sans, bleu de Sidi Bou Saïd.
+- Tableau de bord : ticket du jour (caisse du jour), barres des ventes, chiffres sous le graphique, À faire en 6 cases, dernières ventes.
+- Stock / Vendus : Tous / Tunisien / Parallèle / Réparés, Marque, RAM, ROM, Sajalni directement dans la barre ; « Plus » pour le reste. Statut et Supprimer sont dans « Voir ».
+- Téléphone : barre flottante avec Vendre au centre.
+- Aucun changement de base de données ni du serveur.

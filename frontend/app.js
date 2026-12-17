@@ -48,6 +48,7 @@ const ICONS = {
   globe: `<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>`,
   palette: `<path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>`,
   lock: `<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>`,
+  tag: `<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>`,
   mail: `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>`,
   eye_off: `<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>`,
   wallet: `<path d="M4 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h2"/>`,
@@ -63,7 +64,10 @@ const ICONS = {
   refresh: `<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>`,
   send: `<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>`,
   info: `<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>`,
-  merge: `<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/>`
+  merge: `<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/>`,
+  home: `<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>`,
+  grid: `<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>`,
+  dots: `<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>`
 };
 const ic = n => ICONS[n] ? `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>` : "";
 // double-brace tokens in any HTML we render become icons
@@ -131,7 +135,7 @@ async function apiRaw(path, opts = {}) {
   return j;
 }
 function toggleTheme() { const t = document.documentElement.dataset.theme === "light" ? "dark" : "light"; document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch {} syncThemeColor(); }
-function syncThemeColor() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = document.documentElement.dataset.theme === "light" ? "#F1F2F4" : "#0D0F12"; }
+function syncThemeColor() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = document.documentElement.dataset.theme === "light" ? "#EEF2F5" : "#0A1119"; }
 document.documentElement.dataset.theme = localStorage.getItem("theme") || "light"; syncThemeColor();
 
 // ---------- camera barcode scan (BarcodeDetector, ZXing fallback) + USB scanner support ----------
@@ -180,7 +184,7 @@ async function doLogin(e) { e.preventDefault(); const b = $("lb"), em = $("em").
     if (error) err(/fetch|network/i.test(error.message) ? "Cannot reach the server. Check config.js" : "Wrong email or password"); } catch (x) { err("Cannot reach the server. Check config.js"); } }
 
 // ---------- shell ----------
-const NAV = [["dash", "{{dash}}", "Dashboard", "Overview"], ["stock", "{{box}}", "Stock", "Inventory"], ["add", "{{plus}}", "Add phone", "Inventory"], ["suppliers", "{{truck}}", "Suppliers", "Inventory"],
+const NAV = [["dash", "{{dash}}", "Dashboard", "Overview"], ["stock", "{{box}}", "Stock", "Inventory"], ["add", "{{plus}}", "Add phone", "Inventory"], ["brands", "{{tag}}", "Brands", "Inventory"], ["suppliers", "{{truck}}", "Suppliers", "Inventory"],
   ["sell", "{{banknote}}", "Sell", "Sales"], ["sold", "{{receipt}}", "Sold phones", "Sales"], ["billing", "{{printer}}", "Billing", "Sales"], ["customers", "{{users}}", "Customers", "Sales"], ["warranty", "{{award}}", "Warranty", "Sales"],
   ["cash", "{{wallet}}", "Cash register", "Finance"], ["instalments", "{{calendar}}", "Instalments", "Finance"],
   ["tasjil", "{{shield}}", "Tasjil Sajalni", "Verification"], ["repairs", "{{wrench}}", "Repairs", "Workshop"], ["tools", "{{toolbox}}", "Tools", "Workshop"],
@@ -192,24 +196,31 @@ async function loadFeat() { try { const r = await api("/system/settings"), was =
     if (JSON.stringify(FEAT) !== was) { if (!navOn(page)) page = "dash"; shell(); } } catch {} }
 async function setFeat(k) { const v = !navOn(k); try { const r = await api("/system/settings", { method: "PUT", body: JSON.stringify({ [k]: v }) }); FEAT = { ...FEAT, ...r.features }; localStorage.setItem("feat", JSON.stringify(FEAT));
     toast(`${tx(k === "suppliers" ? "Suppliers" : "Customers")} ${tx(v ? "switched on" : "switched off")}`, true); if (!navOn(page)) page = "dash"; closeMenu(true); shell(); } catch (e) { toast(e.message); } }
+// small line under the page title (date on the dashboard, number of phones on the lists)
+function subTitle(t, title) { const c = $("crumb"), h = $("ttl"); if (!c) return; c.textContent = t; c.classList.add("sub"); if (title && h) h.textContent = title; }
 const crumb = n => `SmartStock {{chev_right}} <span>${n[3]}</span>`;
-const go = (p, a = null) => { if (!navOn(p)) p = "dash"; page = p; arg = a; if (!document.querySelector(".side") || !$("v")) return shell(); const n = NAV.find(n => n[0] === p);
+const go = (p, a = null) => { if (!navOn(p)) p = "dash"; if (page && page !== p) { resetF(page); FOPEN = false; } page = p; arg = a; if (!document.querySelector(".side") || !$("v")) return shell(); const n = NAV.find(n => n[0] === p);
   document.querySelectorAll(".nav button").forEach(b => { const on = b.dataset.k === p; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
-  $("ttl").textContent = tx(n[2]); $("crumb").innerHTML = crumb(n); moveInd(); closeSide(); renderPage(); window.scrollTo(0, 0); };
+  const nx = $("navx"); if (nx && nx.hidden && nx.querySelector(`[data-k="${p}"]`)) toggleMore(true);
+  $("ttl").textContent = tx(n[2]); $("crumb").innerHTML = crumb(n); $("crumb").classList.remove("sub"); $("shell").dataset.p = p; $("topx").innerHTML = ""; moveInd(); closeSide(); renderPage(); window.scrollTo(0, 0); };
 let MINI = localStorage.getItem("side_mini") === "1";
+// side menu: the pages used every day, the others behind "More"
+const MAIN = ["dash", "stock", "sell", "sold", "billing", 0, "cash", "instalments", "tasjil", "repairs"];
+let MORE = localStorage.getItem("nav_more") === "1";
+function toggleMore(v) { MORE = v === undefined ? !MORE : v; try { localStorage.setItem("nav_more", MORE ? "1" : "0"); } catch {} const x = $("navx"), b = $("navm"); if (x) x.hidden = !MORE; if (b) { b.setAttribute("aria-expanded", MORE); b.querySelector("em").textContent = tx(MORE ? "Less" : "More"); } moveInd(); }
 const meName = () => { const em = (session && session.user && session.user.email) || ""; return { em, nm: em.split("@")[0] || "User" }; };
-function shell() { const { em, nm } = meName(), n = NAV.find(n => n[0] === page); let sec = "";
-  const nav = NAV.filter(n => !n[4] && navOn(n[0])).map(([k, e, l, s]) => (s !== sec ? (sec = s, `<p class="nav-sec">${s}</p>`) : "") + `<button class="${k === page ? "on" : ""}" ${k === page ? 'aria-current="page"' : ""} data-k="${k}" title="${l}" onclick="go('${k}')">${e}<em>${l}</em></button>`).join("");
-  $("app").innerHTML = `<div class="app ${MINI ? "mini" : ""}" id="shell"><aside class="side glass" aria-label="Main navigation"><div class="brand"><span class="mk">{{logo}}</span><div class="brand-t"><b>SmartStock</b><small>NSI · Tunis</small></div><button class="ico collapse" aria-label="Collapse sidebar" title="Collapse sidebar" onclick="toggleSide()">{{chev_left}}</button></div>
+function shell() { const { em, nm } = meName(), n = NAV.find(n => n[0] === page);
+  let sec = ""; const nav = NAV.filter(n => !n[4] && navOn(n[0])).map(([k, e, l, sc]) => (sc !== sec ? (sec = sc, `<p class="nav-sec">${sc}</p>`) : "") + `<button class="${k === page ? "on" : ""}" ${k === page ? 'aria-current="page"' : ""} data-k="${k}" title="${l}" onclick="go('${k}')">${e}<em>${l}</em></button>`).join("");
+  $("app").innerHTML = `<div class="app ${MINI ? "mini" : ""}" id="shell" data-p="${page}"><aside class="side glass" aria-label="Main navigation"><div class="brand"><span class="mk">{{logo}}</span><div class="brand-t"><b>SmartStock</b><small>NSI · Tunis</small></div><button class="ico collapse" aria-label="Collapse sidebar" title="Collapse sidebar" onclick="toggleSide()">{{chev_left}}</button></div>
   <nav class="nav"><span class="nav-ind" id="navInd"></span>${nav}</nav>
   <div class="side-foot"><button class="me" onclick="profileMenu(this)" aria-label="Account menu" aria-haspopup="menu"><span class="av">${esc(nm.slice(0, 2))}</span><span class="me-t"><b>${esc(nm)}</b><small>${esc(em)}</small></span>{{chev_ud}}</button></div></aside>
   <div class="scrim" onclick="closeSide()"></div>
-  <main><header class="top"><button class="ico mob" aria-label="Open menu" onclick="openSide()">{{menu}}</button><div class="ttl"><small class="crumb" id="crumb">${crumb(n)}</small><h1 id="ttl">${n[2]}</h1></div>
+  <main><header class="top"><button class="ico mob" aria-label="Open menu" onclick="openSide()">{{menu}}</button><div class="ttl"><small class="crumb" id="crumb">${crumb(n)}</small><h1 id="ttl">${n[2]}</h1></div><div class="topx" id="topx"></div>
   <button class="search" onclick="quick()" aria-label="Search">{{search}}<span>Search phones, IMEI, owners…</span><kbd>Ctrl K</kbd></button>
   <button class="ico bell" title="Notifications" aria-label="Notifications" onclick="bellOpen()">{{bell}}<i id="bellN" class="dotn"></i></button>
   <button class="me" onclick="profileMenu(this)" aria-label="Account menu" aria-haspopup="menu" title="${esc(em)}"><span class="av">${esc(nm.slice(0, 2))}</span></button></header>
   <div id="sysbar"></div><div id="v" class="view"></div></main>
-  <nav class="tabbar glass" aria-label="Quick navigation"><span class="tab-ind" id="tabInd"></span>${[["dash", "{{dash}}", "Home"], ["stock", "{{box}}", "Stock"], ["sell", "{{banknote}}", "Sell"], ["tasjil", "{{shield}}", "Sajalni"]].map(([k, i, l]) => `<button data-k="${k}" onclick="go('${k}')">${i}<span>${l}</span></button>`).join("")}<button data-k="more" onclick="openSide()">{{menu}}<span>More</span></button></nav></div>`;
+  <nav class="tabbar glass" aria-label="Quick navigation"><span class="tab-ind" id="tabInd"></span>${[["dash", "{{home}}", "Home"], ["stock", "{{box}}", "Stock"], ["sell", "{{banknote}}", "Sell"], ["billing", "{{receipt}}", "Invoices"]].map(([k, i, l]) => `<button data-k="${k}" class="${k === "sell" ? "tb-sell" : ""}" onclick="go('${k}')">${i}<span>${l}</span></button>`).join("")}<button data-k="more" onclick="openSide()">{{grid}}<span>More</span></button></nav></div>`;
   const ind = $("navInd"); ind.style.transition = "none"; moveInd(); requestAnimationFrame(() => { ind.style.transition = ""; });
   updateBell(); if (!window.BELL || Date.now() - window.bellAt > 300000) setTimeout(loadBell, 3000);
   if ($("sysbar")) $("sysbar").innerHTML = window.SYS || ""; if (window.SYS === undefined) { window.SYS = ""; setTimeout(checkSystem, 1500); }
@@ -218,7 +229,7 @@ function shell() { const { em, nm } = meName(), n = NAV.find(n => n[0] === page)
 const jelly = el => { el.classList.remove("jelly"); void el.offsetWidth; el.classList.add("jelly"); };
 function moveInd() { const b = document.querySelector(".nav button.on"), i = $("navInd"); if (b && i) { const y = b.offsetTop; if (i.dataset.y && +i.dataset.y !== y) jelly(i); i.dataset.y = y; i.style.transform = `translateY(${y}px)`; i.style.height = b.offsetHeight + "px"; } moveTab(); }
 function moveTab() { const t = document.querySelector(".tabbar"), i = $("tabInd"); if (!t || !i) return; const b = t.querySelector(`button[data-k="${page}"]`) || t.querySelector('button[data-k="more"]');
-  t.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); if (!b.offsetWidth) return; const x = b.offsetLeft; if (i.dataset.x && +i.dataset.x !== x) jelly(i); i.dataset.x = x; i.style.transform = `translateX(${x}px)`; i.style.width = b.offsetWidth + "px"; }
+  t.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); if (!b.offsetWidth || b.classList.contains("tb-sell")) { i.style.width = "0px"; return; } const x = b.offsetLeft; if (i.dataset.x && +i.dataset.x !== x) jelly(i); i.dataset.x = x; i.style.transform = `translateX(${x}px)`; i.style.width = b.offsetWidth + "px"; }
 function toggleSide() { MINI = !MINI; try { localStorage.setItem("side_mini", MINI ? "1" : "0"); } catch {} const a = $("shell"); if (a) a.classList.toggle("mini", MINI); moveInd(); }
 const openSide = () => { const a = $("shell"); if (a) { a.classList.add("open"); setTimeout(moveInd, 50); } }, closeSide = () => { const a = $("shell"); if (a) a.classList.remove("open"); };
 addEventListener("resize", () => moveInd());
@@ -239,9 +250,15 @@ function profileMenu(b) { if (closeMenu()) return; MB = b; const r = b.getBoundi
   let left = r.left + mw > innerWidth - 12 ? r.right - mw : r.left; m.style.left = Math.max(12, left) + "px";
   if (r.top > innerHeight / 2) { m.style.bottom = (innerHeight - r.top + 8) + "px"; m.style.transformOrigin = "bottom left"; } else m.style.top = (r.bottom + 8) + "px";
   document.body.appendChild(m); const f = m.querySelector(".mi"); if (f) f.focus({ preventScroll: true }); }
+// "..." on a list row: the less used actions in a small menu
+function rowMenu(b, items) { if (closeMenu() && MB === b) { MB = null; return; } MB = b; const r = b.getBoundingClientRect(), m = document.createElement("div"), mw = 230; m.className = "menu rmenu"; m.id = "menu"; m.setAttribute("role", "menu");
+  m.innerHTML = items.filter(Boolean).map(([icon, label, act, cls]) => `<button class="mi ${cls || ""}" role="menuitem" onclick="closeMenu(true);${act}">{{${icon}}}<span>${label}</span></button>`).join("");
+  document.body.appendChild(m); m.style.left = Math.max(12, Math.min(innerWidth - mw - 12, r.right - mw)) + "px";
+  if (r.bottom + m.offsetHeight + 12 > innerHeight) { m.style.bottom = (innerHeight - r.top + 6) + "px"; m.style.transformOrigin = "bottom right"; } else m.style.top = (r.bottom + 6) + "px";
+  const f = m.querySelector(".mi"); if (f) f.focus({ preventScroll: true }); }
 function closeMenu(instant) { const m = $("menu"); if (!m) return false; m.removeAttribute("id"); if (instant === true) m.remove(); else { m.classList.add("out"); setTimeout(() => m.remove(), 150); } return true; }
 function menuRefresh() { const m = $("menu"); if (m) m.innerHTML = menuHtml(); }
-document.addEventListener("click", e => { if ($("menu") && !e.target.closest(".menu") && !e.target.closest(".me")) closeMenu(); });
+document.addEventListener("click", e => { if ($("menu") && !e.target.closest(".menu") && !e.target.closest(".me") && !e.target.closest(".rmb")) closeMenu(); });
 function countUp() { document.querySelectorAll("[data-n]").forEach(el => { const n = +el.dataset.n, t0 = performance.now(), f = t => { const p = Math.min(1, (t - t0) / 900); el.textContent = Math.round(n * (1 - (1 - p) ** 3)).toLocaleString("fr-FR"); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
 
 // ---------- dashboard ----------
@@ -262,43 +279,71 @@ function periodSeries(pr, k) { const [a, b] = periodRange(k), out = []; pr = { .
   for (let d = new Date(a + "T12:00:00"); tnDay(d) <= b; d.setDate(d.getDate() + 1)) { const key = tnDay(d); out.push({ l: k === "7d" || k === "today" ? d.toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { weekday: "short" }) : d.toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { day: "2-digit", month: "2-digit" }), v: (pr.days[key] || {}).revenue || 0 }); }
   return out; }
 // dashboard: 4 numbers, one chart, a to-do list, the latest sales
-async function dash() { $("v").innerHTML = `<div class="kpis k4">${'<div class="card sk h1"></div>'.repeat(4)}</div><div class="grid"><div class="card sk h2 s8"></div><div class="card sk h2 s4"></div></div>`;
-  try { const [a0, b0] = periodRange(DP), [s, sl, pr, al, rc] = await Promise.all([api("/dashboard/summary"), api("/sales?page_size=5"), api(`/dashboard/period?date_from=${a0}&date_to=${b0}`), api("/alerts?days=30").catch(() => ({})), api("/repairs/counts").catch(() => ({}))]), [np, lb] = await Promise.all([api("/sales/missing-price").catch(() => ({})), api("/backup/last").catch(() => ({}))]);
-    const bkDays = lb.created_at ? Math.floor((Date.now() - new Date(lb.created_at)) / 864e5) : null;
-    const name = (session.user.email || "").split("@")[0], h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-    const pl = tx((PERIODS.find(p => p[0] === DP) || [])[1]), tot = (s.tunisien + s.parallele) || 1, rate = pr.revenue_tnd ? Math.round(pr.gross_margin_tnd / pr.revenue_tnd * 100) : null;
-    let days = periodSeries(pr, DP); if (days.length === 1) days = [{ ...days[0], l: "" }, days[0]];
-    const last = days.length - 1, xs = i => last ? i * 100 / last : 50, every = Math.ceil(days.length / 8), mx = Math.max(1, ...days.map(d => d.v)), P = days.map((d, i) => [xs(i), 90 - d.v / mx * 78]), line = smooth(P);
-    const num = (l, n, u, sub, cls = "") => `<div class="card kpi ${cls}"><span class="k-l">${l}</span><div class="k-v"><span data-n="${n}">0</span>${u ? `<em>${u}</em>` : ""}</div><div class="k-s">${sub}</div></div>`;
-    const todo = [["search", "To check on Sajalni", (al.to_check || []).length, "go('tasjil')", "L.tasjil.f='a_verifier';L.tasjil.page=1;"], ["ban", "Not authorised in stock", (al.blocked || []).length, "go('tasjil')", "L.tasjil.f='non_autorise';L.tasjil.page=1;"],
-      ["wrench", "Repairs ready", rc.ready || 0, "go('repairs')", "RP.status='ready';RP.page=1;"], ["award", "Warranties ending soon", (al.warranty || []).length, "go('warranty')", ""],
-      ["receipt", "Sales without a price", np.count || 0, "go('sold')", "L.sold.noprice=true;L.sold.page=1;"], ["database", bkDays == null ? "No backup yet" : `Last backup ${bkDays} days ago`, bkDays == null || bkDays > 7 ? "!" : 0, "go('backups')", ""]];
-    $("v").innerHTML = `<div class="dash-h"><div><h2>${hi}, ${esc(name)}</h2><small>${new Date().toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}</small></div>
-      <div class="period" role="group" aria-label="Period">${PERIODS.map(([k, l]) => `<button type="button" class="${k === DP ? "on" : ""}" aria-pressed="${k === DP}" onclick="setPeriod('${k}')">${l}</button>`).join("")}</div></div>
-    <div class="kpis k4">${num("Revenue", pr.revenue_tnd, "TND", pl, "hero")}${num("Margin", pr.gross_margin_tnd, "TND", rate == null ? pl : `${rate}% ${tx("of revenue")} · ${pl}`)}${num("Phones sold", pr.count, "", pl)}
-      ${num("In stock", s.in_stock, "", `${tx("Value")} ${money(s.stock_value_tnd)} TND`, "stk")}</div>
-    <div class="grid"><div class="card s8"><div class="card-h"><h3>Sales</h3><small>${pl}</small></div>
-      <div class="chart c2"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--ac);stop-opacity:0"/></linearGradient></defs>${[12, 51, 90].map(y => `<line class="gl" x1="0" x2="100" y1="${y}" y2="${y}" vector-effect="non-scaling-stroke"/>`).join("")}<path class="ar" d="${line} L100,100 L0,100 Z"/><path class="ln" d="${line}" vector-effect="non-scaling-stroke"/></svg>
-      ${days.length > 12 ? "" : days.map((d, i) => `<button class="dot ${i === 0 ? "l" : i === last ? "r" : ""}" style="left:${P[i][0]}%;top:${P[i][1]}%;--i:${i}" data-t="${esc(d.l)}&#10;${fmt(d.v)}" aria-label="${esc(d.l)}: ${fmt(d.v)}"></button>`).join("")}</div>
-      <div class="chart-x">${days.map((d, i) => `<span>${i % every && i !== last ? "" : esc(d.l)}</span>`).join("")}</div></div>
-    <div class="card s4 todo-card"><div class="card-h"><h3>To do</h3></div><div class="todo">${todo.map(([n, t, c, act, pre]) => `<button type="button" class="td ${c ? "hot" : ""}" onclick="${pre}${act}"><i class="td-ic">{{${n}}}</i><span>${t}</span><b>${c}</b></button>`).join("")}</div>
-      <div class="stk-split"><div class="split"><i style="width:${s.tunisien / tot * 100}%;background:var(--info)"></i><i style="width:${s.parallele / tot * 100}%;background:var(--warn)"></i></div><small><b>Tunisien</b> ${s.tunisien} · <b>Parallèle</b> ${s.parallele}</small></div></div>
-    <div class="card s12"><div class="card-h"><h3>Latest sales</h3><button class="lnk" onclick="go('sold')">View all {{arrow_right}}</button></div><div class="scroll"><table class="tbl flat"><tbody>${sl.items.slice(0, 5).map(d => { const z = d.sale || {}; return `<tr><td>${devLine(d)}</td><td class="hide-sm"><code>${esc(d.imei1 || d.serial_number || "")}</code></td><td class="hide-sm">${esc(z.client_name || "—")}<br><small>${fdate(z.sale_date)}</small></td><td style="text-align:right"><b class="pr">${fmt(z.sale_price)}</b></td></tr>`; }).join("") || `<tr><td><div class="empty">{{receipt}}<b>No sales yet</b><small>Sales you record will show here.</small></div></td></tr>`}</tbody></table></div></div></div>`;
-    countUp(); } catch (e) { toast(e.message); } }
+const TODO_SHORT = { search: "Sajalni checks", ban: "blocked phones", wrench: "repairs", award: "warranties", receipt: "prices", database: "backup" };
+async function dash() { $("v").innerHTML = `<div class="dash"><div class="ticket sk"></div><div class="card sk h2"></div></div>`;
+  const tp = $("topx"); if (tp) tp.innerHTML = `<div class="period" role="group" aria-label="Period">${PERIODS.map(([k, l]) => `<button type="button" class="${k === DP ? "on" : ""}" aria-pressed="${k === DP}" onclick="setPeriod('${k}')">${l}</button>`).join("")}</div>`;
+  subTitle(new Date().toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { weekday: "long", day: "numeric", month: "long" }));
+  try { const [a0, b0] = periodRange(DP), [t0] = periodRange("today"), Z = {};
+    const [s, sl, pr, al, rc, np, lb, cs, td, ip] = await Promise.all([api("/dashboard/summary"), api("/sales?page_size=5"), api(`/dashboard/period?date_from=${a0}&date_to=${b0}`), api("/alerts?days=30").catch(() => Z), api("/repairs/counts").catch(() => Z),
+      api("/sales/missing-price").catch(() => Z), api("/backup/last").catch(() => Z), api(`/cash?date_from=${t0}&date_to=${t0}`).catch(() => Z), api(`/dashboard/period?date_from=${t0}&date_to=${t0}`).catch(() => Z), api("/instalments?page_size=1").catch(() => Z)]);
+    const bkDays = lb.created_at ? Math.floor((Date.now() - new Date(lb.created_at)) / 864e5) : null, ct = cs.totals || {}, now = new Date();
+    const pl = tx((PERIODS.find(p => p[0] === DP) || [])[1]), rate = pr.revenue_tnd ? Math.round(pr.gross_margin_tnd / pr.revenue_tnd * 100) : null;
+    const days = periodSeries(pr, DP), mx = Math.max(1, ...days.map(d => d.v)), every = Math.ceil(days.length / 16), last = days.length - 1;
+    const tline = (l, v) => `<div class="t-row"><span>${l}</span><i></i><b>${v ? money3(v) : "—"}</b></div>`;
+    const todo = [["bad", (al.blocked || []).length, "Not authorised in stock", "do not sell", "L.tasjil.f='non_autorise';L.tasjil.page=1;go('tasjil')"],
+      ["warn", np.count || 0, "Sales without a price", "price to fill in", "L.sold.noprice=true;L.sold.page=1;go('sold')"],
+      ["warn", (al.to_check || []).length, "To check on Sajalni", "parallel phones", "L.tasjil.f='a_verifier';L.tasjil.page=1;go('tasjil')"],
+      ["bad", (ip.counts || {}).late || 0, "Late instalments", "due date passed", "go('instalments')"],
+      ["ok", rc.ready || 0, "Repairs ready", "to give back to the client", "RP.status='ready';RP.page=1;go('repairs')"],
+      ["warn", bkDays == null || bkDays > 7 ? "!" : 0, "Backup", bkDays == null ? "no backup yet" : bkDays ? `${bkDays} ${tx("days ago")}` : "done today", "go('backups')"]];
+    $("v").innerHTML = `<div class="dash">
+    <section class="ticket" aria-label="Today's ticket"><div class="t-head"><b>Today's ticket</b><small>${now.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "Africa/Tunis" })} · ${now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Tunis" })}</small></div>
+      <div class="t-row"><span>Phones sold</span><i></i><b>${ct.sales_count || 0}</b></div>${tline("Sales", ct.sales)}${tline("Repairs delivered", ct.repairs)}${tline("Instalments collected", ct.instalments)}${tline("Refunds", ct.refunds)}
+      <div class="t-total"><span>Cash today</span><b>${money(ct.total || 0)}<small>TND</small></b></div>
+      <div class="t-foot"><span>${tx("Margin on sales")} : ${money3(td.gross_margin_tnd || 0)}</span><button type="button" class="lnk" onclick="go('cash')">See the cash register {{arrow_right}}</button></div></section>
+    <section class="card dchart"><div class="card-h"><h3><span>Sales</span> <small>${pl} · ${tx("in TND")}</small></h3></div>
+      <div class="bars" style="--n:${days.length}">${days.map((d, i) => `<i class="${d.v ? i === last ? "hi" : "" : "zero"}" style="height:${d.v ? Math.max(3, d.v / mx * 100) : 0}%" title="${esc(d.l)} : ${money(d.v)} TND"></i>`).join("")}</div>
+      <div class="axis" style="--n:${days.length}">${days.map((d, i) => `<span>${i % every && i !== last ? "" : esc(d.l)}</span>`).join("")}</div>
+      <div class="kpis k4"><div><small>Revenue</small><b>${money(pr.revenue_tnd)}</b><em>TND</em></div><div><small>Margin</small><b>${money(pr.gross_margin_tnd)}</b><em>${rate == null ? "TND" : rate + " %"}</em></div><div><small>In stock</small><b>${s.in_stock}</b><em>${money(s.stock_value_tnd)} TND</em></div></div></section></div>
+    <section class="card dtodo"><div class="card-h"><h3><span>To do</span> <small>what is waiting for you</small></h3></div><div class="todo">${todo.map(([c, n, t, sub, act]) => `<button type="button" class="td" onclick="${act}"><b class="n ${n ? c : ""}">${n}</b><span>${t}<small>${sub}</small></span></button>`).join("")}</div></section>
+    <section class="card dsales"><div class="card-h"><h3>Latest sales</h3><button class="lnk" onclick="go('sold')">View all {{arrow_right}}</button></div><div class="scroll"><table class="tbl"><thead><tr><th>Phone</th><th class="hide-sm">Client</th><th class="hide-sm">Date</th><th style="text-align:right">Price</th></tr></thead><tbody>${sl.items.slice(0, 5).map(d => { const z = d.sale || {}; return `<tr><td>${devLine(d)}<small class="sub2">${esc(d.imei1 || d.serial_number || "")}</small></td><td class="hide-sm">${esc(z.client_name || "—")}</td><td class="hide-sm">${dShort(z.sale_date)}</td><td style="text-align:right"><b class="pr">${z.sale_price == null ? "—" : money3(z.sale_price)}</b></td></tr>`; }).join("") || `<tr><td colspan="4"><div class="empty">{{receipt}}<b>No sales yet</b><small>Sales you record will show here.</small></div></td></tr>`}</tbody></table></div></section>`;
+  } catch (e) { toast(e.message); } }
+// 359,000 (3 decimals, comma) and 17/12 · 11:05, as on the receipts
+const money3 = n => Number(n || 0).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).replace(/\s/g, " ");
+const dShort = s => s ? new Date(s).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Africa/Tunis" }) + " · " + new Date(s).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Tunis" }) : "—";
 // ---------- lists (stock + sold) ----------
-const L = { stock: { page: 1, q: "", cat: "", model: "", supplier: "", saj: "", from: "", to: "", ram: "", rom: "" }, sold: { page: 1, q: "", cat: "", model: "", seller: "", from: "", to: "", noprice: false, ram: "", rom: "" }, tasjil: { page: 1, q: "", f: "a_verifier", cat: "", model: "", supplier: "" } }, ROWS = {};
-for (const k of ["stock", "sold", "tasjil"]) { try { Object.assign(L[k], JSON.parse(localStorage.getItem("L_" + k) || "{}")); } catch {} }  // saved filters
+// filters start empty: after a refresh, and every time you leave a page (see go)
+const L0 = { stock: { page: 1, q: "", cat: "", brand: "", supplier: "", saj: "", from: "", to: "", ram: "", rom: "" }, sold: { page: 1, q: "", cat: "", brand: "", seller: "", from: "", to: "", noprice: false, ram: "", rom: "" }, tasjil: { page: 1, q: "", f: "a_verifier", cat: "", brand: "", supplier: "" } };
+const L = JSON.parse(JSON.stringify(L0)), ROWS = {};
+try { for (const k of ["stock", "sold", "tasjil"]) localStorage.removeItem("L_" + k); } catch {}   // filters saved by older versions
+function resetF(kind) { if (L0[kind]) Object.assign(L[kind], JSON.parse(JSON.stringify(L0[kind]))); else if (L[kind] && FSPEC[kind]) { for (const k of FSPEC[kind].flatMap(f => FKEYS[f])) L[kind][k] = ""; L[kind].page = 1; L[kind].q = ""; } }
 // ---------- filters: one "Filters" button opens a panel with every filter of the page ----------
 let FOPEN = false;
 // which filters each list has; the values live in L[kind] and are kept between visits
-const FSPEC = { stock: ["cat", "model", "ram", "rom", "supplier", "saj", "dates"], sold: ["cat", "model", "ram", "rom", "seller", "dates", "noprice"], tasjil: ["cat", "model", "supplier"], repairs: ["dates"] };
-const FKEYS = { noprice: ["noprice"], cat: ["cat"], model: ["model"], supplier: ["supplier"], seller: ["seller"], saj: ["saj"], dates: ["from", "to"], ram: ["ram"], rom: ["rom"], regime: ["regime"] };
+const FSPEC = { stock: ["cat", "brand", "ram", "rom", "supplier", "saj", "dates"], sold: ["cat", "brand", "ram", "rom", "seller", "dates", "noprice"], tasjil: ["cat", "brand", "supplier"], repairs: ["dates"] };
+const FKEYS = { noprice: ["noprice"], cat: ["cat"], brand: ["brand"], supplier: ["supplier"], seller: ["seller"], saj: ["saj"], dates: ["from", "to"], ram: ["ram"], rom: ["rom"], regime: ["regime"] };
 const RAMS = [2, 3, 4, 6, 8, 12, 16], ROMS = [32, 64, 128, 256, 512];
-const FSEL = { model: ["Model", "All models"], supplier: ["Supplier", "All suppliers"], seller: ["Seller", "All sellers"] };
+const FSEL = { brand: ["Brand", "All brands"], supplier: ["Supplier", "All suppliers"], seller: ["Seller", "All sellers"] };
 const DLABEL = { stock: "Purchase date", sold: "Sale date", repairs: "Received" };
 const FRELOAD = { stock: () => load("stock"), sold: () => load("sold"), tasjil: () => tjLoad(), repairs: () => loadRepairs() };
 const nFilters = kind => (FSPEC[kind] || []).flatMap(f => FKEYS[f]).filter(k => L[kind][k]).length;
-const fButton = kind => { const n = nFilters(kind); return `<button type="button" class="pill g fbtn${n ? " act" : ""}" id="fbtn" aria-expanded="${FOPEN}" aria-controls="fpanel" onclick="toggleFilters()">{{filter}}<span>Filters</span><b class="fcount" id="fcnt">${n || ""}</b></button>`; };
+// type chips (All / Tunisien / Parallèle / Repaired) sit above the list; the "Filters" button counts the other filters
+const CHIPS = new Set(["stock", "sold"]);
+const fTypes = kind => [["", "All kinds"], ["tunisien", "Tunisien"], ["parallele", "Parallèle"]].concat(kind === "stock" ? [["repaired", "Repaired"]] : []);
+const INL = { stock: ["cat", "brand", "ram", "rom", "saj"], sold: ["cat", "brand", "ram", "rom"] };
+const inl = (kind, f) => (INL[kind] || []).includes(f);
+function fInline(kind) { const st = L[kind], on = f => st[f] ? "on" : "";
+  const sel = (f, label, opts) => `<label class="sel ${on(f)}"><span>${tx(label)} :</span><select ${f === "brand" ? 'id="f_brand"' : ""} aria-label="${label}" onchange="setF('${kind}','${f}',this.value)">${opts}</select></label>`;
+  const op = (v, l, cur) => `<option value="${v}" ${String(cur || "") === String(v) ? "selected" : ""}>${l}</option>`;
+  const part = { cat: () => `<div class="seg">${fTypes(kind).map(([c, l]) => `<button type="button" class="pill ${(st.cat || "") === c ? "on" : "g"}" aria-pressed="${(st.cat || "") === c}" onclick="setF('${kind}','cat','${c}')">${l}</button>`).join("")}</div>`,
+    brand: () => sel("brand", "Brand", `<option value="">${FSEL.brand[1]}</option>${st.brand ? `<option value="${esc(st.brand)}" selected>${esc(st.brand)}</option>` : ""}`),
+    ram: () => sel("ram", "RAM", op("", "RAM", st.ram) + RAMS.map(v => op(v, v + " Go", st.ram)).join("")),
+    rom: () => sel("rom", "ROM", op("", "ROM", st.rom) + ROMS.map(v => op(v, v + " Go", st.rom)).join("")),
+    saj: () => sel("saj", "Sajalni", [["", "Sajalni"], ["a_verifier", "To check"], ["autorise", "Authorised"], ["non_autorise", "Not authorised"]].map(([v, l]) => op(v, l, st.saj)).join("")) };
+  return INL[kind].map(f => part[f]()).join(""); }
+const fChips = kind => fTypes(kind).map(([c, l]) => `<button type="button" class="chipb ${(L[kind].cat || "") === c ? "on" : ""}" aria-pressed="${(L[kind].cat || "") === c}" onclick="setF('${kind}','cat','${c}')">${l}</button>`).join("");
+const nBtn = kind => (FSPEC[kind] || []).filter(f => !inl(kind, f)).flatMap(f => FKEYS[f]).filter(k => L[kind][k]).length;
+const fButton = kind => { const n = nBtn(kind); return `<button type="button" class="pill g fbtn${n ? " act" : ""}" id="fbtn" aria-expanded="${FOPEN}" aria-controls="fpanel" onclick="toggleFilters()">{{filter}}<span>${INL[kind] ? tx("More") : tx("Filters")}</span><b class="fcount" id="fcnt">${n || ""}</b></button>`; };
 const fPanel = kind => `<div class="fpanel" id="fpanel" ${FOPEN ? "" : "hidden"}>${fFields(kind)}</div>`;
 function fFields(kind) { const st = L[kind], n = nFilters(kind);
   const types = [["", "All types"], ["tunisien", "Tunisien"], ["parallele", "Parallèle"]].concat(kind === "stock" ? [["repaired", "{{wrench}} Repaired"]] : []);
@@ -311,24 +356,25 @@ function fFields(kind) { const st = L[kind], n = nFilters(kind);
     noprice: () => `<div class="fgrp"><span>Price</span><label class="chk"><input type="checkbox" ${st.noprice ? "checked" : ""} onchange="setF('${kind}','noprice',this.checked)"><span>Only sales without a price</span></label></div>`,
     dates: () => `<div class="fgrp dgrp"><span>${DLABEL[kind]}</span><div class="fdates"><input type="date" aria-label="From date" title="From" value="${st.from || ""}" onchange="setF('${kind}','from',this.value)"><input type="date" aria-label="To date" title="To" value="${st.to || ""}" onchange="setF('${kind}','to',this.value)"></div></div>` };
   for (const f of Object.keys(FSEL)) part[f] = () => `<div class="fgrp"><span>${FSEL[f][0]}</span><select id="f_${f}" aria-label="${FSEL[f][0]}" onchange="setF('${kind}','${f}',this.value)"><option value="">${FSEL[f][1]}</option>${st[f] ? `<option value="${esc(st[f])}" selected>${esc(st[f])}</option>` : ""}</select></div>`;
-  return FSPEC[kind].filter(f => f !== "supplier" || FEAT.suppliers).map(f => part[f]()).join("") + `<div class="fact"><button type="button" class="pill g" id="fclr" ${n ? "" : "disabled"} onclick="clearF('${kind}')">{{x}} Clear filters</button></div>`; }
+  return FSPEC[kind].filter(f => (f !== "supplier" || FEAT.suppliers) && !inl(kind, f)).map(f => part[f]()).join("") + `<div class="fact"><button type="button" class="pill g" id="fclr" ${n ? "" : "disabled"} onclick="clearF('${kind}')">{{x}} Clear filters</button></div>`; }
 function toggleFilters() { FOPEN = !FOPEN; const p = $("fpanel"), b = $("fbtn"); if (p) p.hidden = !FOPEN; if (b) b.setAttribute("aria-expanded", FOPEN); }
-function setF(kind, k, v) { L[kind][k] = v; L[kind].page = 1; if (k === "cat") { const p = $("fpanel"); if (p) p.innerHTML = fFields(kind); } updF(kind); FRELOAD[kind](); }
-function clearF(kind) { for (const k of FSPEC[kind].flatMap(f => FKEYS[f])) L[kind][k] = ""; L[kind].page = 1; const p = $("fpanel"); if (p) p.innerHTML = fFields(kind); updF(kind); FRELOAD[kind](); }
-function updF(kind) { const n = nFilters(kind), b = $("fbtn"), c = $("fcnt"), x = $("fclr"); if (b) b.classList.toggle("act", !!n); if (c) c.textContent = n || ""; if (x) x.disabled = !n; }
+function setF(kind, k, v) { L[kind][k] = v; L[kind].page = 1; if (k === "cat" || inl(kind, k)) { const p = $("fpanel"), c = $("finl"); if (p) p.innerHTML = fFields(kind); if (c) c.innerHTML = fInline(kind); } updF(kind); FRELOAD[kind](); }
+function clearF(kind) { for (const k of FSPEC[kind].flatMap(f => FKEYS[f])) L[kind][k] = ""; L[kind].page = 1; const p = $("fpanel"), c = $("finl"); if (p) p.innerHTML = fFields(kind); if (c) c.innerHTML = fInline(kind); updF(kind); FRELOAD[kind](); }
+function updF(kind) { const n = nBtn(kind), b = $("fbtn"), c = $("fcnt"), x = $("fclr"); if (b) b.classList.toggle("act", !!n); if (c) c.textContent = n || ""; if (x) x.disabled = !n; }
 // lists of names (models, suppliers, sellers) come from the database with their count, so every new name shows up by itself
 async function fillOpts(kind) { const st = L[kind], cat = st.cat && st.cat !== "repaired" ? "&category=" + st.cat : "", status = kind === "sold" ? "sold" : "in_stock";
   await Promise.all(FSPEC[kind].filter(f => FSEL[f]).map(async f => { try {
     const r = await api(f === "seller" ? "/sales/sellers" : `/devices/values?field=${f}&status=${status}${cat}`), m = Array.isArray(r) ? r : [], sel = $("f_" + f); if (!sel) return;
     const same = f === "model" ? (a, b) => mkey(a) === mkey(b) : (a, b) => a.toLowerCase() === b.toLowerCase(); let found = false;
-    const opts = m.map(x => { const on = !!st[f] && same(x.value, st[f]); if (on) { found = true; if (st[f] !== x.value) { st[f] = x.value; updF(kind); } } return `<option value="${esc(x.value)}" ${on ? "selected" : ""}>${esc(x.value)} (${x.count})</option>`; });
+    const opts = m.map(x => { const on = !!st[f] && same(x.value, st[f]); if (on) { found = true; if (st[f] !== x.value) { st[f] = x.value; updF(kind); } } return `<option value="${esc(x.value)}" ${on ? "selected" : ""}>${esc(x.label === "no_brand" ? tx("No brand") : x.value)} (${x.count})</option>`; });
     if (st[f] && !found) opts.unshift(`<option value="${esc(st[f])}" selected>${esc(st[f])} (0)</option>`);   // chosen name has no phone left with these filters
-    sel.innerHTML = `<option value="">${FSEL[f][1]} (${m.length})</option>` + opts.join("");
+    sel.innerHTML = `<option value="">${inl(kind, f) ? tx(FSEL[f][0]) : `${FSEL[f][1]} (${m.length})`}</option>` + opts.join("");
   } catch (e) { toast(e.message); } })); }
 function list(kind) { const st = L[kind], sold = kind === "sold";
-  $("v").innerHTML = `<div class="card"><div class="bar"><div class="srch">{{search}}<input class="grow" aria-label="Search" placeholder="Search IMEI, S/N, model…" value="${esc(st.q)}" oninput="clearTimeout(window.tq);window.tq=setTimeout(()=>{L.${kind}.q=this.value;L.${kind}.page=1;load('${kind}')},250)"></div>
-  ${fButton(kind)}${sold ? "" : `<button class="pill" onclick="go('add')">{{plus}} Add phone</button>`}</div>${fPanel(kind)}
-  <div class="scroll"><table class="tbl"><thead><tr><th>Phone</th><th>IMEI / S/N</th><th>Type &amp; supplier</th><th>Sajalni</th><th>${sold ? "Sale" : "Price"}</th><th></th></tr></thead><tbody id="tb"><tr><td colspan="6">…</td></tr></tbody></table></div><div class="pager" id="pg"></div></div>`;
+  const tp = $("topx"); if (tp) tp.innerHTML = sold ? "" : `<button class="pill" onclick="go('add')">{{plus}} Add phone</button>`;
+  $("v").innerHTML = `<div class="card lst"><div class="bar tools"><div class="srch">{{search}}<input class="grow" aria-label="Search" placeholder="Search IMEI, S/N, model…" value="${esc(st.q)}" oninput="clearTimeout(window.tq);window.tq=setTimeout(()=>{L.${kind}.q=this.value;L.${kind}.page=1;load('${kind}')},250)"></div>
+  <div class="finl" id="finl">${fInline(kind)}</div>${fButton(kind)}</div>${fPanel(kind)}
+  <div class="scroll"><table class="tbl"><thead><tr><th>Phone</th><th>IMEI / S/N</th><th>Type · supplier</th><th>Sajalni</th><th class="r">${sold ? "Sale" : "Price"}</th><th></th></tr></thead><tbody id="tb"><tr><td colspan="6">…</td></tr></tbody></table></div><div class="pager" id="pg"></div></div>`;
   load(kind); }
 // ---------- page numbers (‹ 1 2 3 … 11 ›) + phones per page, on every list ----------
 const PG = {}, SIZES = [10, 20, 30, 40, 50, 100];
@@ -340,22 +386,22 @@ function pager(k, st, total, run) { PG[k] = { st, run }; const size = psize(k), 
   <label class="pg-size"><span>Per page</span><select aria-label="Phones per page" onchange="pgSize('${k}',this.value)">${SIZES.map(n => `<option value="${n}" ${n === size ? "selected" : ""}>${n}</option>`).join("")}</select></label>`; }
 function pgGo(k, n) { const p = PG[k]; if (!p) return; p.st.page = n; p.run(); const t = document.querySelector("#v .card"); if (t && t.getBoundingClientRect && t.getBoundingClientRect().top < 0) window.scrollTo({ top: 0, behavior: "smooth" }); }
 function pgSize(k, v) { try { localStorage.setItem("PS_" + k, v); } catch {} const p = PG[k]; if (!p) return; p.st.page = 1; p.run(); }
-async function load(kind) { if (page === "tools") return tlLoad(); const st = L[kind], sold = kind === "sold", size = psize(kind), p = new URLSearchParams({ page: st.page, page_size: size }); try { localStorage.setItem("L_" + kind, JSON.stringify(st)); } catch {}
+async function load(kind) { if (page === "tools") return tlLoad(); const st = L[kind], sold = kind === "sold", size = psize(kind), p = new URLSearchParams({ page: st.page, page_size: size });
   if (!sold) { p.set("status", "in_stock"); if (st.cat === "repaired") p.set("is_repair", "true"); else if (st.cat) p.set("category", st.cat); }
   fillOpts(kind);   // name lists + counts follow every change (add / edit / delete / sell)
-  if (sold && st.cat) p.set("category", st.cat); if (st.model) p.set("model", st.model); if (st.ram) p.set("ram", st.ram); if (st.rom) p.set("rom", st.rom); if (!sold && st.supplier) p.set("supplier", st.supplier); if (!sold && st.saj) p.set("sajalni", st.saj); if (sold && st.seller) p.set("seller", st.seller); if (sold && st.noprice) p.set("no_price", "true"); if (st.q) p.set("q", st.q); if (st.from) p.set("date_from", st.from); if (st.to) p.set("date_to", st.to);
+  if (sold && st.cat) p.set("category", st.cat); if (st.brand) p.set("brand", st.brand); if (st.ram) p.set("ram", st.ram); if (st.rom) p.set("rom", st.rom); if (!sold && st.supplier) p.set("supplier", st.supplier); if (!sold && st.saj) p.set("sajalni", st.saj); if (sold && st.seller) p.set("seller", st.seller); if (sold && st.noprice) p.set("no_price", "true"); if (st.q) p.set("q", st.q); if (st.from) p.set("date_from", st.from); if (st.to) p.set("date_to", st.to);
   try { const r = await api((sold ? "/sales?" : "/devices?") + p), pages = Math.max(1, Math.ceil(r.total / size)); if (st.page > pages) { st.page = pages; return load(kind); }
     ROWS[kind] = r.items; $("tb").innerHTML = r.items.map((x, i) => row(x, i, kind)).join("") || (nFilters(kind) || st.q ? '<tr><td colspan="6"><div class="empty">{{search}}<b>No phone matches</b><small>Change or clear the filters.</small></div></td></tr>' : '<tr><td colspan="6"><div class="empty">{{box}}<b>Nothing here yet</b><small>Add a phone or change the filters.</small></div></td></tr>');
-    $("pg").innerHTML = pager(kind, st, r.total, () => load(kind));
+    $("pg").innerHTML = pager(kind, st, r.total, () => load(kind)); if (page === kind) { const base = `${r.total} ${tx("phones")}`; if (kind === "stock" && !nFilters(kind) && !st.q) api("/dashboard/summary").then(x => { if (page === "stock") subTitle(`${base} · ${tx("value")} ${money(x.stock_value_tnd)} TND`); }).catch(() => subTitle(base)); else subTitle(base); }
   } catch (e) { toast(e.message); } }
 function row(x, i, kind) { const s = x.sale || {}, rep = !!x.is_repair, sold = kind === "sold";
   const c1 = sold ? `${devLine(x)}<br><small>${fdate(s.sale_date)}${s.client_name ? " · {{user}} " + esc(s.client_name) : ""}</small>` : `${devLine(x)}${rep && x.owner_name ? `<br><small>{{user}} ${esc(x.owner_name)}</small>` : ""}${x.days ? `<br><small class="tl-days">${x.days} days in stock</small>` : ""}${x.status && x.status !== "in_stock" && x.status_reason ? `<br><small>${esc(x.status_reason)}</small>` : ""}`;
   const c5 = sold ? s.sale_price == null ? `<button class="pill w addp" onclick="editSale(${i})">{{plus}} Add the price</button>` : `<b class="pr">${fmt(s.sale_price)}</b><br><small>Margin: ${s.sale_price != null && x.purchase_price != null ? fmt(s.sale_price - x.purchase_price) : "—"}</small>` : `<b class="pr">${fmt(x.expected_sale_price)}</b><br><small>Buy: ${fmt(x.purchase_price)}</small>`;
-  const acts = sold ? `<button class="pill w" title="Invoice" onclick="receipt(${i})">{{receipt}}</button><button class="ico" title="Edit Sajalni status" onclick="editSaj(${i})">{{shield}}</button><button class="ico" title="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Edit the sale (price, client)" aria-label="Edit the sale" onclick="editSale(${i})">{{pencil}}</button><button class="ico danger" title="Cancel the sale (return)" aria-label="Cancel the sale" onclick="cancelSale(${i})">{{undo}}</button>`
-    : `${x.status && x.status !== "in_stock" ? "" : `<button class="pill w" title="Sell" onclick="go('sell','${esc(x.imei1 || x.serial_number || "")}')">{{banknote}}</button>`}<button class="ico" title="View" onclick="readDev(${i})">{{eye}}</button><button class="ico" title="Edit" onclick="editDev(${i})">{{pencil}}</button><button class="ico" title="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Status" onclick="statusForm('${x.id}')">{{sliders}}</button><button class="ico danger" title="Delete" onclick="delDev(${i})">{{trash}}</button>`;
-  return `<tr><td>${c1}</td><td><code>${esc(x.imei1 || "—")}</code><br><small>S/N ${esc(x.serial_number || "—")}</small></td><td><b class="t-${x.category}">${CAT[x.category]}</b><br><small>${rep ? "{{wrench}} Repaired" : esc(x.supplier_name || "—")}</small></td><td>${rep ? "<small>—</small>" : badge(x.sajalni_status || (x.category === "parallele" ? "a_verifier" : null))}</td><td>${c5}</td><td><div class="acts">${acts}</div></td></tr>`; }
-const readDev = i => { const x = ROWS.stock[i]; modal(`<h3>${esc(x.model || "—")}</h3><dl>${[["Owner", x.owner_name], ["Color", x.color], ["RAM / ROM", (x.ram || "—") + " / " + (x.rom || "—") + " GB"], ["IMEI 2", x.imei2], ["S/N", x.serial_number], ["Supplier", x.supplier_name], ["Purchase", fmt(x.purchase_price)], ["Expected", fmt(x.expected_sale_price)], ["Sajalni", SAJ[x.sajalni_status]], ["Notes", x.notes]].filter(([k, v]) => k !== "Owner" || v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v || "—")}</dd>`).join("")}</dl><button class="pill g" onclick="closeModal()">Close</button>`); };
-const editDev = i => { modal(`<h3>Edit phone</h3>${formHtml(ROWS.stock[i])}`); toggleRepair(); };
+  const acts = sold ? `<button class="pill w" title="Invoice" onclick="receipt(${i})">{{receipt}} Invoice</button><button class="ico" title="Edit Sajalni status" aria-label="Edit Sajalni status" onclick="editSaj(${i})">{{shield}}</button><button class="ico" title="History" aria-label="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Edit the sale (price, client)" aria-label="Edit the sale" onclick="editSale(${i})">{{pencil}}</button><button class="ico danger" title="Cancel the sale (return)" aria-label="Cancel the sale" onclick="cancelSale(${i})">{{undo}}</button>`
+    : `${x.status && x.status !== "in_stock" ? "" : `<button class="pill w" onclick="go('sell','${esc(x.imei1 || x.serial_number || "")}')">{{banknote}} Sell</button>`}<button class="ico" title="View" aria-label="View" onclick="readDev(${i})">{{eye}}</button><button class="ico" title="Edit" aria-label="Edit" onclick="editDev(${i})">{{pencil}}</button><button class="ico" title="History" aria-label="History" onclick="hist('${x.id}')">{{clock}}</button>`;
+  return `<tr><td>${c1}</td><td><code>${esc(x.imei1 || "—")}</code><br><small>S/N ${esc(x.serial_number || "—")}</small></td><td><b class="t-${x.category}">${CAT[x.category]}</b><br><small>${rep ? "{{wrench}} Repaired" : esc(x.supplier_name || "—")}</small></td><td>${rep ? "<small>—</small>" : badge(x.sajalni_status || (x.category === "parallele" ? "a_verifier" : null))}</td><td class="r">${c5}</td><td><div class="acts">${acts}</div></td></tr>`; }
+const readDev = i => { const x = ROWS.stock[i]; modal(`<h3>${esc(x.model || "—")}</h3><dl>${[["Owner", x.owner_name], ["Color", x.color], ["RAM / ROM", (x.ram || "—") + " / " + (x.rom || "—") + " GB"], ["IMEI 2", x.imei2], ["S/N", x.serial_number], ["Supplier", x.supplier_name], ["Purchase", fmt(x.purchase_price)], ["Expected", fmt(x.expected_sale_price)], ["Sajalni", SAJ[x.sajalni_status]], ["Notes", x.notes]].filter(([k, v]) => k !== "Owner" || v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v || "—")}</dd>`).join("")}</dl><div class="acts"><button class="pill g" onclick="closeModal();statusForm('${x.id}')">{{sliders}} Status</button><button class="pill g" onclick="closeModal();delDev(${i})">{{trash}} Delete</button><button class="pill" onclick="closeModal()">Close</button></div>`); };
+const editDev = i => { modal(`<h3>Edit phone</h3>${formHtml(ROWS.stock[i])}`); toggleRepair(); fillBrands(); };
 async function delDev(i) { const x = ROWS.stock[i]; if (!await ask(`"${x.model || x.imei1 || "this phone"}" will be removed from your stock.`, { title: "Delete this phone?", ok: "Delete", danger: true })) return; try { await api("/devices/" + x.id, { method: "DELETE" }); load("stock"); } catch (e) { toast(e.message); } }
 // edit the Sajalni status of a SOLD phone (only this field)
 const editSaj = i => { const x = ROWS.sold[i]; modal(`<h3>{{shield}} ${esc(x.model || "—")}</h3><small>Sajalni status</small><select id="ss"><option value="">To check</option>${Object.entries(SAJ).map(([k, v]) => `<option value="${k}" ${sj(x.sajalni_status) === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="pill" onclick="saveSaj('${x.id}')">Save</button>`); };
@@ -369,35 +415,70 @@ function formHtml(d = {}) { const rep = !!d.is_repair, v = k => esc(d[k] ?? ""),
   <div class="full" id="ownw" style="display:${rep ? "block" : "none"}"><input id="owner_name" placeholder="Owner name" value="${v("owner_name")}"></div>
   <small class="full mut" id="rh" style="display:none">IMEI 1, IMEI 2 and Serial Number are optional for repaired phones.</small>
   <select class="full" id="category" onchange="catChange()"><option value="tunisien">Smartphone Tunisien</option><option value="parallele" ${d.category === "parallele" ? "selected" : ""}>Smartphone Parallèle</option></select>
-  ${fld("imei1", "IMEI 1 (15 digits)", 1)}${fld("imei2", "IMEI 2 (optional)", 1)}<div class="full">${fld("serial_number", "Serial Number", 1)}</div>${fld("model", "Model")}${fld("supplier_name", "Supplier")}
+  ${fld("imei1", "IMEI 1 (15 digits)", 1)}${fld("imei2", "IMEI 2 (optional)", 1)}<div class="full">${fld("serial_number", "Serial Number", 1)}</div>
+  <div class="row"><select id="brand" aria-label="Brand" onchange="delete this.dataset.auto"><option value="">${tx("Brand")}…</option>${d.brand ? `<option value="${v("brand")}" selected>${v("brand")}</option>` : ""}</select><button type="button" class="ico" title="${tx("Manage brands")}" aria-label="${tx("Manage brands")}" onclick="closeModal(true);go('brands')">{{tag}}</button></div>
+  <div><input id="model" placeholder="Model" value="${v("model")}" oninput="brandGuess()"></div>
+  ${fld("supplier_name", "Supplier")}<div><input id="supplier_phone" inputmode="tel" maxlength="30" placeholder="Supplier phone" value="${v("supplier_phone")}"></div>
   <div class="row"><div><input id="color" list="colors" placeholder="Color (pick or type)" value="${v("color")}"><datalist id="colors">${COLORS.map(c => `<option value="${c}">`).join("")}</datalist></div><input type="color" title="Pick any color" onchange="$('color').value=this.value"></div>
   <div class="row eq"><select id="ram"><option value="">RAM</option>${opt([2, 3, 4, 6, 8, 12, 16], d.ram)}</select><select id="rom"><option value="">ROM</option>${opt([32, 64, 128, 256, 512], d.rom)}</select></div>
   <input id="purchase_price" type="number" step="0.001" placeholder="Purchase price TND" value="${v("purchase_price")}"><input id="expected_sale_price" type="number" step="0.001" placeholder="Expected sale TND" value="${v("expected_sale_price")}">
-  <select class="full" id="sajalni_status" ${d.id ? "" : 'data-auto="1"'} onchange="delete this.dataset.auto"><option value="">Sajalni: to check</option>${Object.entries(SAJ).map(([k, x]) => `<option value="${k}" ${(d.id ? sj(d.sajalni_status) : d.category === "parallele" ? "" : "autorise") === k ? "selected" : ""}>${x}</option>`).join("")}</select>
+  <select class="full" id="sajalni_status" aria-label="Sajalni" ${d.id ? "" : 'data-new="1"'}><option value="">Sajalni: to check</option>${Object.entries(SAJ).map(([k, x]) => `<option value="${k}" ${(d.id ? sj(d.sajalni_status) : d.category === "parallele" ? "" : "autorise") === k ? "selected" : ""}>${x}</option>`).join("")}</select>
+  <small class="full mut" id="sajh" hidden>{{lock}} <span>A Tunisian phone is always Autorisé</span></small>
   <textarea class="full" id="notes" placeholder="Notes">${v("notes")}</textarea><button class="pill full">Save</button><div class="full" id="formerr"></div></form>`; }
 function toggleRepair() { const r = $("is_repair").checked; $("ownw").style.display = r ? "block" : "none"; $("rh").style.display = r ? "block" : "none";
-  for (const id of ["supplier_name", "sajalni_status"]) { $(id).disabled = r; if (r) $(id).value = ""; } if (!r) catChange(); }
-// new phone: a Tunisian phone is "Autorisé" by default (it can still be changed); switching to Parallèle puts it back to "À vérifier"
-function catChange() { const c = $("category"), s = $("sajalni_status"); if (!c || !s || s.disabled || !s.dataset.auto) return; s.value = c.value === "tunisien" ? "autorise" : ""; }
-function addPage() { $("v").innerHTML = `<div class="narrow-h"><h2>Add a phone</h2><small>Scan the barcode or type the IMEI, then fill in the details.</small></div><div class="card narrow">${formHtml()}</div>`; toggleRepair(); }
+  for (const id of ["supplier_name", "supplier_phone", "sajalni_status"]) { const e = $(id); if (!e) continue; e.disabled = r; if (r) e.value = ""; } if (!r) catChange(); }
+// new phone: a Tunisian phone is always "Autorisé" (locked); only a Parallèle phone gets its Sajalni status chosen
+function catChange() { const c = $("category"), s = $("sajalni_status"); if (!c || !s || !s.dataset.new || $("is_repair").checked) return;
+  const tn = c.value === "tunisien"; s.disabled = tn; if (tn) s.value = "autorise"; else if (s.dataset.locked) s.value = ""; s.dataset.locked = tn ? "1" : "";
+  s.title = tn ? tx("A Tunisian phone is always Autorisé") : ""; const h = $("sajh"); if (h) h.hidden = !tn; }
+function addPage() { $("v").innerHTML = `<div class="narrow-h"><h2>Add a phone</h2><small>Scan the barcode or type the IMEI, then fill in the details.</small></div><div class="card narrow">${formHtml()}</div>`; toggleRepair(); fillBrands(); }
+// brands offered in the phone form (Marques page); the brand is guessed from the model until one is chosen
+let BRANDS = null;
+async function fillBrands() { const sel = $("brand"); if (!sel) return; const cur = sel.value; try { const r = await api("/brands"); BRANDS = Array.isArray(r) ? r : []; } catch { BRANDS = Array.isArray(BRANDS) ? BRANDS : []; }
+  const has = (BRANDS || []).some(b => b.name.toLowerCase() === cur.toLowerCase());
+  sel.innerHTML = `<option value="">${tx("Brand")}…</option>` + (BRANDS || []).map(b => `<option value="${esc(b.name)}" ${b.name.toLowerCase() === cur.toLowerCase() ? "selected" : ""}>${esc(b.name)}</option>`).join("")
+    + (cur && !has ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : "");
+  if (cur) delete sel.dataset.auto; else sel.dataset.auto = "1"; brandGuess(); }
+const BRAND_ALIASES = { galaxy: "Samsung", samsung: "Samsung", redmi: "Xiaomi", xiaomi: "Xiaomi", poco: "Xiaomi", mi: "Xiaomi", iphone: "Apple", apple: "Apple", ipad: "Apple", honor: "Honor", huawei: "Huawei", infinix: "Infinix", infinixe: "Infinix", itel: "Itel", tecno: "Tecno", oppo: "Oppo", vivo: "Vivo", realme: "Realme", alcatel: "Alcatel", logicom: "Logicom", evertek: "Evertek", smartek: "Smartek", nokia: "Nokia", motorola: "Motorola", moto: "Motorola", zte: "ZTE", lenovo: "Lenovo", oneplus: "OnePlus", pixel: "Google", google: "Google" };
+function brandGuess() { const sel = $("brand"), m = $("model"); if (!sel || !m || !sel.dataset.auto) return;
+  const opts = sel.options ? [...sel.options].map(o => o.value) : [], first = (m.value.trim().split(/\s+/)[0] || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const b = BRAND_ALIASES[first] || opts.find(v => v && v.toLowerCase() === first) || ""; sel.value = opts.includes(b) ? b : ""; }
 async function saveForm(e, id) { e.preventDefault(); const g = k => $(k).value, n = k => g(k) === "" ? null : +g(k), rep = $("is_repair").checked,
   btn = e.target && e.target.querySelector ? e.target.querySelector("button:not([type=button])") : null, err = $("formerr");
   const body = { is_repair: rep, owner_name: rep ? g("owner_name") : "", category: g("category"), imei1: g("imei1"), imei2: g("imei2"), serial_number: g("serial_number"), model: g("model"), color: g("color"),
-    ram: n("ram"), rom: n("rom"), purchase_price: n("purchase_price"), expected_sale_price: n("expected_sale_price"), notes: g("notes"), supplier_name: rep ? null : g("supplier_name"), sajalni_status: rep ? null : (g("sajalni_status") || null) };
+    ram: n("ram"), rom: n("rom"), purchase_price: n("purchase_price"), expected_sale_price: n("expected_sale_price"), notes: g("notes"), supplier_name: rep ? null : g("supplier_name"), sajalni_status: rep ? null : (g("sajalni_status") || null),
+    brand: g("brand") || null, supplier_phone: rep ? null : (g("supplier_phone") || null) };
   if (btn) { btn.disabled = true; btn.textContent = "Saving…"; } if (err) err.innerHTML = "";
   try { const r = await api(id ? "/devices/" + id : "/devices", { method: id ? "PATCH" : "POST", body: JSON.stringify(body) });
     const bad = id && r && r.id ? ["category", "imei1", "imei2", "serial_number", "model", "color", "ram", "rom", "purchase_price", "expected_sale_price", "notes"].concat(rep ? [] : ["supplier_name", "sajalni_status"]).filter(k => !sameVal(body[k], r[k])) : [];
     if (bad.length) throw new Error("The server answered OK but did not store: " + bad.join(", ") + ". Run the database migrations (see the red banner) and reload.");
-    toast("Saved", true); closeModal(); if (id) load("stock"); else { Object.assign(L.stock, { cat: rep ? "repaired" : "", model: "" }); go("stock"); } }
+    toast("Saved", true); closeModal(); if (id) load("stock"); else { Object.assign(L.stock, { cat: rep ? "repaired" : "", brand: "" }); go("stock"); } }
   catch (er) { if (btn) { btn.disabled = false; btn.textContent = "Save"; } if (err) err.innerHTML = `<div class="msg">${esc(er.message)}</div>`; toast(er.message); } }  // the reason stays visible inside the form
 
 // ---------- sell + receipt ----------
 let cur = null;
-function sellPage(pre) { $("v").innerHTML = `<div class="narrow-h"><h2>Sell a phone</h2><small>Scan or type the IMEI or serial number to find it.</small></div><div class="card narrow"><div class="row"><input id="code" placeholder="Scan or type IMEI / Serial Number" onkeydown="if(event.key==='Enter')findDev()"><button class="ico" onclick="scan('code',findDev)">{{camera}}</button></div>
+function sellPage(pre) { $("v").innerHTML = `<div class="narrow-h"><h2>Sell a phone</h2><small>Type an IMEI, a serial number or a model: suggestions appear as you type.</small></div><div class="card narrow"><div class="sugw"><div class="row"><input id="code" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug" autocomplete="off" placeholder="Scan or type IMEI / Serial Number / model" oninput="sugType()" onkeydown="sugKey(event)" onblur="setTimeout(sugClose,150)"><button class="ico" onclick="scan('code',findDev)">{{camera}}</button></div>
+  <ul class="sug" id="sug" role="listbox" hidden></ul></div>
   <button class="pill" style="margin-top:8px" onclick="findDev()">Find phone</button><div id="found"></div></div>`; $("code").focus(); if (pre) { $("code").value = pre; findDev(); } }
-async function findDev() { try { cur = await api("/devices/lookup/" + encodeURIComponent($("code").value.trim()));
+// suggestions: phones in stock matching what is typed (IMEI, serial, model), newest first
+let SUG = [], SUGI = -1;
+function sugType() { clearTimeout(window.tsug); const q = $("code").value.trim(); if (q.length < 1) return sugClose();
+  window.tsug = setTimeout(async () => { try { const r = await api(`/devices?status=in_stock&page_size=8&q=${encodeURIComponent(q)}`); if ($("code").value.trim() !== q) return;
+      SUG = (r.items || []).filter(x => !x.is_repair || x.status === "in_stock"); SUGI = -1; sugDraw(); } catch { sugClose(); } }, 200); }
+function sugDraw() { const u = $("sug"); if (!u) return; const q = $("code").value.trim();
+  if (!SUG.length) { u.innerHTML = `<li class="sug-none">${tx("No phone in stock matches")} “${esc(q)}”</li>`; u.hidden = false; $("code").setAttribute("aria-expanded", "true"); return; }
+  u.innerHTML = SUG.map((x, i) => `<li role="option" id="sug${i}" aria-selected="${i === SUGI}" class="${i === SUGI ? "on" : ""}" onmousedown="event.preventDefault();sugPick(${i})">${devLine(x)}<small>${esc(x.imei1 || x.serial_number || "—")}${x.expected_sale_price ? " · " + fmtM(mil(x.expected_sale_price)) + " TND" : ""}${x.sajalni_status === "non_autorise" || x.sajalni_status === "bloque" ? ` · <span class="owe">${tx("Not authorised")}</span>` : ""}</small></li>`).join("");
+  u.hidden = false; $("code").setAttribute("aria-expanded", "true"); if (SUGI >= 0) $("code").setAttribute("aria-activedescendant", "sug" + SUGI); else $("code").removeAttribute("aria-activedescendant"); }
+function sugClose() { const u = $("sug"); if (u) u.hidden = true; const c = $("code"); if (c) { c.setAttribute("aria-expanded", "false"); c.removeAttribute("aria-activedescendant"); } SUGI = -1; }
+function sugPick(i) { const x = SUG[i]; if (!x) return; $("code").value = x.imei1 || x.serial_number || ""; sugClose(); findDev(); }
+function sugKey(e) { const open = $("sug") && !$("sug").hidden && SUG.length;
+  if (e.key === "ArrowDown" && open) { e.preventDefault(); SUGI = (SUGI + 1) % SUG.length; sugDraw(); }
+  else if (e.key === "ArrowUp" && open) { e.preventDefault(); SUGI = (SUGI - 1 + SUG.length) % SUG.length; sugDraw(); }
+  else if (e.key === "Escape") sugClose();
+  else if (e.key === "Enter") { e.preventDefault(); if (open && SUGI >= 0) sugPick(SUGI); else { sugClose(); findDev(); } } }
+async function findDev() { sugClose(); try { cur = await api("/devices/lookup/" + encodeURIComponent($("code").value.trim()));
     if (cur.status === "repair") throw new Error("This phone is in the repair list, not for sale"); if (cur.status !== "in_stock") throw new Error("This phone is already sold");
-    $("found").innerHTML = `<div class="found"><b>${esc(cur.model || "—")}</b> ${badge(cur.sajalni_status)}<br><small>${esc(specs(cur))} · IMEI ${esc(cur.imei1 || "—")}</small>
+    $("found").innerHTML = `<div class="found">${devLine(cur)} ${badge(cur.sajalni_status)}<br><small>IMEI ${esc(cur.imei1 || "—")}${cur.serial_number ? " · S/N " + esc(cur.serial_number) : ""}</small>
     <input id="price" type="number" step="0.001" placeholder="Sale price TND" value="${cur.expected_sale_price ?? ""}"><input id="client" placeholder="Client name"><button class="pill" onclick="doSell()">Confirm sale</button></div>`; sellExtras();
   } catch (e) { $("found").innerHTML = ""; toast(e.message); } }
 async function doSell() { const price = $("price").value;
@@ -420,16 +501,30 @@ function warranty(s) { const sd = new Date(s.sale_date), end = addM(sd, 12), bat
 const HW = [[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]];   // Helvetica / Helvetica-Bold widths (1/1000 em), Windows-1252 codes 32..255
 const W1252 = { "€": 128, "‚": 130, "„": 132, "…": 133, "‰": 137, "Š": 138, "‹": 139, "Œ": 140, "Ž": 142, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "™": 153, "š": 154, "›": 155, "œ": 156, "ž": 158, "Ÿ": 159 };
 const cp1252 = ch => { const c = ch.charCodeAt(0); return c >= 32 && c < 127 || c >= 160 && c <= 255 ? c : c === 0x202F || c === 0x2009 ? 32 : W1252[ch] || 63; };
+// text Helvetica cannot write (Arabic...): drawn by the browser (letters joined, right to left) and placed as a small sharp picture
+const needsImg = s => typeof document !== "undefined" && [...String(s)].some(ch => cp1252(ch) === 63 && ch !== "?");
+const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/, PXPT = 5;   // pixels per point of the picture (sharp when printed)
+function textCanvas(s, size, bold) { const c = document.createElement("canvas"), g = c.getContext("2d"), font = `${bold ? 700 : 400} ${size * PXPT}px Arial, Tahoma, "Segoe UI", "Noto Sans Arabic", sans-serif`;
+  g.font = font; const w = Math.max(1, Math.ceil(g.measureText(s).width)), h = Math.ceil(size * PXPT * 1.45), base = Math.round(size * PXPT * 1.08);
+  c.width = w + 2; c.height = h; g.font = font; g.direction = RTL.test(s) ? "rtl" : "ltr"; g.textAlign = g.direction === "rtl" ? "right" : "left"; g.fillStyle = "#000";
+  g.fillText(s, g.direction === "rtl" ? w + 1 : 1, base); return { c, w: w + 2, h, base }; }
 class Pdf {
-  constructor() { this.pages = [[]]; this.H = 841.89; }
+  constructor() { this.pages = [[]]; this.H = 841.89; this.imgs = []; }
   get ops() { return this.pages[this.pages.length - 1]; }
   addPage() { this.pages.push([]); }
   pt(v) { return +(v * 72 / 25.4).toFixed(2); }   // millimetres -> points
-  width(s, size = 10, bold = false) { let w = 0; for (const ch of String(s)) w += HW[bold ? 1 : 0][cp1252(ch) - 32] || 556; return w * size / 1000 * 25.4 / 72; }
+  width(s, size = 10, bold = false) { if (needsImg(s)) { const g = document.createElement("canvas").getContext("2d"); g.font = `${bold ? 700 : 400} ${size * PXPT}px Arial, Tahoma, "Segoe UI", "Noto Sans Arabic", sans-serif`; return g.measureText(String(s)).width / PXPT * 25.4 / 72; }
+    let w = 0; for (const ch of String(s)) w += HW[bold ? 1 : 0][cp1252(ch) - 32] || 556; return w * size / 1000 * 25.4 / 72; }
   text(x, y, s, o = {}) { s = String(s ?? ""); if (!s) return; const size = o.size || 9.5, bold = !!o.bold, w = this.width(s, size, bold);
     if (o.align === "right") x -= w; else if (o.align === "center") x -= w / 2;
+    if (needsImg(s)) return this.textImg(x, y, s, size, bold, o.gray), w;
     const enc = [...s].map(ch => String.fromCharCode(cp1252(ch))).join("").replace(/[\\()]/g, m => "\\" + m);
     this.ops.push(`BT /F${bold ? 2 : 1} ${size} Tf ${o.gray != null ? o.gray + " g " : ""}${this.pt(x)} ${+(this.H - this.pt(y)).toFixed(2)} Td (${enc}) Tj ET${o.gray != null ? " 0 g" : ""}`); return w; }
+  textImg(x, y, s, size, bold, gray) { const t = textCanvas(s, size, bold), a = t.c.getContext("2d").getImageData(0, 0, t.w, t.h).data, alpha = new Uint8Array(t.w * t.h);
+    for (let i = 0; i < alpha.length; i++) alpha[i] = a[i * 4 + 3];
+    const id = this.imgs.push({ w: t.w, h: t.h, alpha, gray: Math.round((gray ?? 0) * 255) }), wpt = t.w / PXPT, hpt = t.h / PXPT;
+    const left = this.pt(x), bottom = +(this.H - this.pt(y) - (t.h - t.base) / PXPT).toFixed(2);   // the picture's baseline sits on the text line
+    this.ops.push(`q ${wpt.toFixed(2)} 0 0 ${hpt.toFixed(2)} ${left} ${bottom} cm /Im${id} Do Q`); }
   wrap(s, maxW, size = 9.5, bold = false) { const out = []; for (const para of String(s ?? "").split(/\n/)) { let line = "";
       for (const word of para.split(/\s+/).filter(Boolean)) { const t = line ? line + " " + word : word; if (this.width(t, size, bold) <= maxW || !line) line = t; else { out.push(line); line = word; } }
       out.push(line); } return out; }
@@ -443,12 +538,17 @@ class Pdf {
   async bytes() { const enc = s => Uint8Array.from(s, c => c.charCodeAt(0) & 255), chunks = [], offs = []; let len = 0;
     const put = b => { b = typeof b === "string" ? enc(b) : b; chunks.push(b); len += b.length; };
     const deflate = async s => { if (typeof CompressionStream === "undefined") return null; const st = new Blob([enc(s)]).stream().pipeThrough(new CompressionStream("deflate")); return new Uint8Array(await new Response(st).arrayBuffer()); };
-    const n = this.pages.length, objs = [];   // 1 catalog, 2 pages, 3-4 fonts, then per page: page + content
+    const n = this.pages.length, objs = [], img0 = 5 + n * 2;   // 1 catalog, 2 pages, 3-4 fonts, then per page: page + content, then pictures (picture + its transparency)
+    const xo = this.imgs.length ? ` /XObject << ${this.imgs.map((_, i) => `/Im${i + 1} ${img0 + i * 2} 0 R`).join(" ")} >>` : "";
     objs.push("<< /Type /Catalog /Pages 2 0 R >>", `<< /Type /Pages /Count ${n} /Kids [${this.pages.map((_, i) => `${5 + i * 2} 0 R`).join(" ")}] >>`,
       "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
     for (let i = 0; i < n; i++) { const s = this.pages[i].join("\n"), z = await deflate(s);
-      objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`,
+      objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xo} >> /Contents ${6 + i * 2} 0 R >>`,
         z ? [`<< /Length ${z.length} /Filter /FlateDecode >>\nstream\n`, z, "\nendstream"] : [`<< /Length ${s.length} >>\nstream\n`, s, "\nendstream"]); }
+    const bin = async u8 => { if (typeof CompressionStream === "undefined") return [u8, ""]; const st = new Blob([u8]).stream().pipeThrough(new CompressionStream("deflate")); return [new Uint8Array(await new Response(st).arrayBuffer()), " /Filter /FlateDecode"]; };
+    for (let i = 0; i < this.imgs.length; i++) { const im = this.imgs[i], [ink, f1] = await bin(new Uint8Array(im.w * im.h).fill(im.gray)), [al, f2] = await bin(im.alpha);
+      objs.push([`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceGray /BitsPerComponent 8 /SMask ${img0 + i * 2 + 1} 0 R /Length ${ink.length}${f1} >>\nstream\n`, ink, "\nendstream"],
+        [`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceGray /BitsPerComponent 8 /Length ${al.length}${f2} >>\nstream\n`, al, "\nendstream"]); }
     put("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
     objs.forEach((o, i) => { offs.push(len); put(`${i + 1} 0 obj\n`); (Array.isArray(o) ? o : [o]).forEach(put); put("\nendobj\n"); });
     const x = len; put(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
@@ -466,7 +566,7 @@ const tvaLabel = d => { const r = rateOf(d), note = d.tva_note || (TVA_OPTS.find
 const docNo = d => d.regime === "declaree" && d.manual_no ? d.manual_no : ({ devis: "DV", avoir: "AV" }[d.kind] || "T") + String(d.number).padStart(3, "0");
 const mil = v => Math.round((+v || 0) * 1000);   // TND -> millimes (integers: totals are always exact)
 const fmtM = m => { const a = Math.abs(m); return (m < 0 ? "-" : "") + String(Math.floor(a / 1000)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + "," + String(a % 1000).padStart(3, "0"); };
-// amounts of a document: unit price HT = TTC ÷ (1 + rate), the VAT is what is left; Total TTC = sum of the lines (+ timbre if chosen)
+// amounts of a document: unit price HT = TTC ÷ (1 + rate), the VAT is what is left; Total TTC = sum of the lines (+ timbre fiscal: every invoice, never a quote)
 function docTotals(d) { const rate = rateOf(d); const lines = d.items.map(i => { const u = mil(i.ttc), q = +i.qty || 1, htU = Math.round(u * 100 / (100 + rate)); return { ...i, q, u, htU, tvaU: u - htU, ht: htU * q, tva: (u - htU) * q, ttc: u * q }; });
   const ttc = lines.reduce((t, l) => t + l.ttc, 0), ht = lines.reduce((t, l) => t + l.ht, 0), timbre = d.timbre ? TIMBRE : 0;
   return { lines, ht, tva: ttc - ht, timbre, total: ttc + timbre, rate }; }
@@ -566,7 +666,7 @@ function docForm(pre = {}) { const dev = pre.kind === "devis", v = k => esc(pre[
     <datalist id="df_prods">${Object.keys(PRODS()).slice(0, 300).map(x => `<option value="${esc(x)}">`).join("")}</datalist>
     <div class="grid2 df-tva"><label><span>VAT rate</span><select id="df_tva" onchange="dfTva()">${TVA_OPTS.map(([r, n]) => `<option value="${r}" ${preset && preset[0] === r ? "selected" : ""}>${pct(r)} (${n})</option>`).join("")}<option value="custom" ${preset ? "" : "selected"}>${tx("Custom rate…")}</option></select></label>
       <div class="df-tvac" id="df_tvaC" ${preset ? "hidden" : ""}><label><span>Rate %</span><input type="number" id="df_rate" min="0" max="100" step="0.01" inputmode="decimal" value="${preset ? "" : r0}" oninput="dfTot()"></label><label><span>Comment</span><input id="df_tnote" maxlength="80" placeholder="${tx("e.g. special rate")}" value="${preset ? "" : esc(pre.tva_note || "")}" oninput="dfTot()"></label></div></div>
-    <label class="chk"><input type="checkbox" id="df_timbre" ${pre.timbre ? "checked" : ""} onchange="dfTot()"><span>Add the timbre fiscal (1,000 TND) to the total</span></label>
+    ${dev ? `<p class="mut df-timbre">No timbre fiscal on a quote.</p>` : `<p class="mut df-timbre">{{receipt}} <span>Timbre fiscal 1,000 TND added to the total (required on an invoice).</span></p>`}
     <label><span>${dev ? "Conditions" : "Additional information"}</span><textarea id="df_notes" rows="3" maxlength="1000">${esc(pre.notes ?? (dev ? "*Paiement à la livraison\n* Validité du devis : 7 jours à compter de cette date" : "NB: Paiement à la livraison"))}</textarea></label>
     <div class="df-tot" id="df_tot"></div><p class="df-err" id="df_err" role="alert"></p>
     <button class="pill lg" type="submit">{{download}} ${dev ? "Generate the quote" : "Generate the invoice"}</button></form>`);
@@ -585,7 +685,7 @@ function dfTva() { const c = $("df_tva").value === "custom"; $("df_tvaC").hidden
 function dfRegime(r) { DF.regime = r; document.querySelectorAll(".df-type .seg .pill").forEach(b => { b.classList.toggle("on", b.dataset.r === r); b.classList.toggle("g", b.dataset.r !== r); });
   $("df_noW").hidden = r !== "declaree"; $("df_typeH").textContent = tx(r === "declaree" ? "Declared invoice: you type its number (declaration)." : "Normal invoice: numbered automatically (T series)."); if (r === "declaree") $("df_no").focus(); }
 function dfTot() { const vat = dfVat(), ok = !isNaN(vat.tva_rate) && vat.tva_rate >= 0 && vat.tva_rate <= 100;
-  const t = docTotals({ items: DF.items.map(x => ({ ...x, qty: Math.max(1, parseInt(x.qty) || 1) })), timbre: ($("df_timbre") || {}).checked, tva_rate: ok ? vat.tva_rate : TVA });
+  const t = docTotals({ items: DF.items.map(x => ({ ...x, qty: Math.max(1, parseInt(x.qty) || 1) })), timbre: DF.kind === "facture", tva_rate: ok ? vat.tva_rate : TVA });
   t.lines.forEach((l, i) => { const e = $("df_lt" + i); if (e) e.textContent = fmtM(l.ttc); });
   const e = $("df_tot"); if (e) e.innerHTML = `<span>Total HT</span><b>${fmtM(t.ht)}</b><span>TVA ${esc(ok ? tvaLabel(vat) : "—")}</span><b>${fmtM(t.tva)}</b>${t.timbre ? `<span>Timbre fiscal</span><b>${fmtM(t.timbre)}</b>` : ""}<span class="t">Total TTC</span><b class="t">${fmtM(t.total)} TND</b>`; }
 async function docSave(ev) { ev.preventDefault(); const err = m => { $("df_err").textContent = m; return false; }; err("");
@@ -596,7 +696,7 @@ async function docSave(ev) { ev.preventDefault(); const err = m => { $("df_err")
   const vat = dfVat(); if (isNaN(vat.tva_rate) || vat.tva_rate < 0 || vat.tva_rate > 100) { $("df_rate").focus(); return err("Enter a VAT rate between 0 and 100 %."); }
   const manual = DF.regime === "declaree" ? $("df_no").value.trim() : null; if (DF.regime === "declaree" && !manual) { $("df_no").focus(); return err("Enter the invoice number (declared invoice)."); }
   const body = { ...vat, regime: DF.regime, manual_no: manual, kind: DF.kind, client_name: $("df_name").value, client_phone: $("df_phone").value, client_mf: $("df_mf").value, client_address: $("df_addr").value, doc_date: $("df_date").value || null,
-    items, timbre: $("df_timbre").checked, notes: $("df_notes").value, sale_id: DF.sale_id, customer_id: custId("df_name") };
+    items, timbre: DF.kind === "facture", notes: $("df_notes").value, sale_id: DF.sale_id, customer_id: custId("df_name") };
   try { const d = await api("/documents", { method: "POST", body: JSON.stringify(body) }), bytes = await docPdf(pdfDoc({ ...d, qr: DF.qr })).bytes(), name = docNo(d) + ".pdf";
     await api(`/documents/${d.id}/pdf`, { method: "PUT", body: JSON.stringify({ pdf: b64(bytes) }) });
     const pr = PRODS(); items.forEach(x => { if (!/ \| /.test(x.desc)) pr[x.desc] = x.ttc; }); try { localStorage.setItem("prods", JSON.stringify(Object.fromEntries(Object.entries(pr).slice(-300)))); } catch {}
@@ -678,6 +778,26 @@ function sellExtras() { custAuto("client");
   <div id="facw" class="grid2 docf" hidden><label><span>Deposit TND</span><input id="fac_dep" type="number" step="0.001" min="0" value="0"></label><label><span>Number of months</span><input id="fac_n" type="number" min="1" max="36" value="3"></label>
   <label><span>Client phone</span><input id="fac_tel" inputmode="tel" maxlength="60"></label><label><span>First due date</span><input id="fac_first" type="date" value="${plusMonths(today(), 1)}"></label></div>`);
   const pill = $("found").querySelector(".found > .pill"); if (pill) $("found").querySelector(".found").appendChild(pill); }
+
+// ---------- Marques: list of brands (offered when adding a phone, and in the Stock filter) ----------
+async function brandsPage() { $("v").innerHTML = `<div class="narrow-h"><h2>Brands</h2><small>The brands offered when you add a phone, and in the Stock filter.</small></div>
+  <div class="narrow"><form class="card bd-add" onsubmit="brAdd(event)"><label><span>New brand</span><input id="br_new" maxlength="40" autocomplete="off" placeholder="${tx("e.g. Ulefone")}" required></label><button class="pill">{{plus}} Add the brand</button><div id="br_err" class="full"></div></form>
+  <div class="card"><table class="tbl flat"><thead><tr><th>Brand</th><th>In stock</th><th class="hide-sm">All phones</th><th></th></tr></thead><tbody id="br_tb"><tr><td colspan="4"><div class="sk"></div></td></tr></tbody></table></div></div>`;
+  brLoad(); setTimeout(() => { const i = $("br_new"); if (i) i.focus(); }, 50); }
+async function brLoad() { try { const r = await api("/brands"); BRANDS = Array.isArray(r) ? r : []; if (page !== "brands") return;
+    $("br_tb").innerHTML = BRANDS.length ? BRANDS.map((b, i) => `<tr><td><b>${esc(b.name)}</b></td><td>${b.in_stock}</td><td class="hide-sm">${b.total}</td><td><div class="acts"><button class="ico" title="Rename" aria-label="Rename" onclick="brRename(${i})">{{pencil}}</button>${b.total ? "" : `<button class="ico danger" title="Delete" aria-label="Delete" onclick="brDel(${i})">{{trash}}</button>`}</div></td></tr>`).join("")
+      : `<tr><td colspan="4"><div class="empty"><b>No brand yet</b><small>Add the first one above.</small></div></td></tr>`;
+  } catch (e) { $("br_tb").innerHTML = `<tr><td colspan="4"><div class="msg">${esc(e.message)}</div></td></tr>`; } }
+async function brAdd(e) { e.preventDefault(); const i = $("br_new"), name = i.value.trim(); if (!name) return;
+  try { await api("/brands", { method: "POST", body: JSON.stringify({ name }) }); i.value = ""; $("br_err").innerHTML = ""; toast(`${tx("Brand added:")} ${name}`, true); brLoad(); i.focus(); }
+  catch (er) { $("br_err").innerHTML = `<div class="msg">${esc(tx(er.message))}</div>`; } }
+function brRename(i) { const b = BRANDS[i]; window.BRX = b; modal(`<h3>{{pencil}} ${tx("Rename the brand")}</h3><p class="mut">${tx("The phones of this brand are renamed too.")}</p>
+  <form onsubmit="brRenameGo(event)"><label><span>Brand</span><input id="br_ren" maxlength="40" value="${esc(b.name)}" required></label><div id="br_rerr"></div><div class="acts"><button class="pill">{{check}} Save</button><button type="button" class="pill g" onclick="closeModal()">Close</button></div></form>`);
+  setTimeout(() => { const x = $("br_ren"); if (x) { x.focus(); x.select(); } }, 50); }
+async function brRenameGo(e) { e.preventDefault(); const name = $("br_ren").value.trim();
+  try { await api("/brands/" + BRX.id, { method: "PATCH", body: JSON.stringify({ name }) }); closeModal(); toast("Saved", true); brLoad(); } catch (er) { $("br_rerr").innerHTML = `<div class="msg">${esc(tx(er.message))}</div>`; } }
+async function brDel(i) { const b = BRANDS[i]; if (!await ask(`${tx("Brand")} ${b.name}`, { title: "Delete this brand?", ok: "Delete", danger: true })) return;
+  try { await api("/brands/" + b.id, { method: "DELETE" }); toast("Deleted", true); brLoad(); } catch (e) { toast(e.message); } }
 
 // ---------- Clients ----------
 const CU = { page: 1, q: "" };
@@ -906,7 +1026,7 @@ function tasjilPage() { const st = L.tasjil; if (!["a_verifier", "autorise", "no
   <div class="scroll"><table class="tbl"><thead><tr><th>Phone</th><th>IMEI / S/N</th><th>Type &amp; supplier</th><th>Sajalni</th><th>Last check</th><th></th></tr></thead><tbody id="tb"><tr><td colspan="6">…</td></tr></tbody></table></div><div class="pager" id="pg"></div></div>`;
   tjLoad(); }
 function tjSet(k) { L.tasjil.f = k; L.tasjil.page = 1; tasjilPage(); }
-async function tjLoad() { if (page === "tools") return tlLoad(); const st = L.tasjil, size = psize("tasjil"), p = new URLSearchParams({ status: "in_stock", sajalni: st.f, page: st.page, page_size: size }); if (st.q) p.set("q", st.q); if (st.cat) p.set("category", st.cat); if (st.model) p.set("model", st.model); if (st.supplier) p.set("supplier", st.supplier); try { localStorage.setItem("L_tasjil", JSON.stringify(st)); } catch {} fillOpts("tasjil");
+async function tjLoad() { if (page === "tools") return tlLoad(); const st = L.tasjil, size = psize("tasjil"), p = new URLSearchParams({ status: "in_stock", sajalni: st.f, page: st.page, page_size: size }); if (st.q) p.set("q", st.q); if (st.cat) p.set("category", st.cat); if (st.brand) p.set("brand", st.brand); if (st.supplier) p.set("supplier", st.supplier); fillOpts("tasjil");
   try { const [r, c, last] = await Promise.all([api("/devices?" + p), api("/tasjil/summary"), api("/tasjil/last")]), pages = Math.max(1, Math.ceil(r.total / size)); if (st.page > pages) { st.page = pages; return tjLoad(); }
     for (const [k] of TJG) { const e = $("tjn_" + k); if (e) e.textContent = c[k] ?? 0; }
     TJ.last = last || {}; TJ.rows = r.items;
@@ -997,8 +1117,8 @@ function toggleLang() { LANG = LANG === "fr" ? "en" : "fr"; try { localStorage.s
 document.documentElement.lang = LANG;
 
 // ---------- v6: repair tickets, warranty lookup, notifications, quick search, accent colour ----------
-let ACC = localStorage.getItem("acc3") || "#F26B1F";
-function setAccent(c) { ACC = c; document.documentElement.style.setProperty("--ac", c); try { localStorage.setItem("acc3", c); } catch {} }
+let ACC = localStorage.getItem("acc5") || "#1C5DB5";
+function setAccent(c) { ACC = c; document.documentElement.style.setProperty("--ac", c); try { localStorage.setItem("acc5", c); } catch {} }
 setAccent(ACC);
 const dshort = s => s ? new Date(s).toLocaleDateString("fr-FR", { timeZone: "Africa/Tunis" }) : "—";
 const RS = { received: "Received", in_repair: "In repair", ready: "Ready", delivered: "Delivered" }, RNEXT = { received: "in_repair", in_repair: "ready", ready: "delivered" }, RP = { page: 1, q: "", status: "", from: "", to: "" }; L.repairs = RP;
@@ -1066,7 +1186,7 @@ function quick() { modal(`<div class="qk">{{search}}<input id="qk" aria-label="S
   const items = () => [...$("qr").querySelectorAll(".qi")];   // keyboard: Enter opens the first result, arrows move
   inp.onkeydown = e => { const it = items(); if (e.key === "Enter" && it[0]) { e.preventDefault(); it[0].click(); } if (e.key === "ArrowDown" && it[0]) { e.preventDefault(); it[0].focus(); } };
   $("qr").onkeydown = e => { const it = items(), i = it.indexOf(document.activeElement); if (e.key === "ArrowDown") { e.preventDefault(); (it[i + 1] || it[0]).focus(); } if (e.key === "ArrowUp") { e.preventDefault(); i <= 0 ? inp.focus() : it[i - 1].focus(); } }; }
-function quickOpen(code, status) { const k = status === "sold" ? "sold" : "stock"; L[k].q = code; L[k].page = 1; if (k === "stock") Object.assign(L.stock, { cat: "", model: "" }); go(k); }
+function quickOpen(code, status) { const k = status === "sold" ? "sold" : "stock"; L[k].q = code; L[k].page = 1; if (k === "stock") Object.assign(L.stock, { cat: "", brand: "" }); go(k); }
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (authed) quick(); }
   if (e.key === "Escape") { if ($("scan")) stopScan(); else if ($("menu")) closeMenu(); else if ($("modal")) closeModal(); else closeSide(); } });
 Object.assign(FR, { "Repairs": "Réparations", "Warranty": "Garantie", "New repair": "Nouvelle réparation", "Owner": "Propriétaire", "Repair": "Réparation", "Dates": "Dates", "Status": "Statut", "Received": "Reçu", "In repair": "En réparation", "Ready": "Prêt", "Delivered": "Livré",
@@ -1081,7 +1201,7 @@ async function api(path, opts = {}) { const get = !opts.method || opts.method ==
   if (get) { const c = _C.get(path); if (c && Date.now() - c.t < 20000) return c.v; } else _C.clear();
   const btn = !get && LB && Date.now() - LBt < 1500 && document.contains(LB) ? LB : null; if (btn) btn.classList.add("is-loading");
   try { const v = await apiRaw(path, opts); if (get) _C.set(path, { t: Date.now(), v }); else setTimeout(loadBell, 50); return v; } finally { if (!get) _C.clear(); if (btn) btn.classList.remove("is-loading"); } }   // a write also empties the cache AFTER it finishes
-function renderPage() { ({ dash, stock: () => list("stock"), sold: () => list("sold"), add: addPage, sell: () => sellPage(arg), tasjil: tasjilPage, tools: toolsPage, repairs: repairsPage, warranty: warrantyPage, billing: billingPage, customers: customersPage, suppliers: suppliersPage, instalments: instalmentsPage, cash: cashPage, backups: backupsPage, activity: activityPage })[page](); }
+function renderPage() { ({ dash, stock: () => list("stock"), sold: () => list("sold"), add: addPage, sell: () => sellPage(arg), tasjil: tasjilPage, tools: toolsPage, repairs: repairsPage, warranty: warrantyPage, billing: billingPage, customers: customersPage, suppliers: suppliersPage, instalments: instalmentsPage, cash: cashPage, backups: backupsPage, activity: activityPage, brands: brandsPage })[page](); }
 // big libraries are loaded only when needed (and in idle time), not at startup
 const ZX_URL = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js", QR_URL = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const lib = (name, url, ready) => ready() ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = url; s.onload = ok; s.onerror = () => no(new Error("could not load " + name)); document.head.appendChild(s); });
@@ -1095,13 +1215,15 @@ function toggleLite() { LITE = !LITE; try { localStorage.setItem("lite", LITE ? 
 
 // ---------- v10: save verification + database check ----------
 const sameVal = (a, b) => { const x = a ?? "", y = b ?? ""; return String(x).trim() === String(y).trim() || (x !== "" && y !== "" && Number(x) === Number(y)); };
-async function checkSystem() { try { const r = await api("/system/check"); if (!r || !r.missing || !r.missing.length) return;
-  window.SYS = `<div class="alert"><span><b>The database needs an update.</b> In Supabase, open SQL Editor and run migration${r.migrations_to_run.length > 1 ? "s" : ""} <b>${r.migrations_to_run.join(", ")}</b> (files in <code>database/migrations</code>), then reload. Missing: ${r.missing.map(m => esc(m.table + "." + m.column)).join(", ")}</span></div>`;
+async function checkSystem() { try { const r = await api("/system/check"), need = ((r && r.missing) || []).filter(m => !["007", "008"].includes(m.migration));   // 007/008 are optional speed-ups
+  if (!need.length) { window.SYS = ""; if ($("sysbar")) $("sysbar").innerHTML = ""; return; }
+  const runs = [...new Set(need.map(m => m.migration))].sort(), fr = LANG === "fr", what = need.map(m => esc(m.table + "." + m.column)).join(", ");
+  window.SYS = `<div class="alert"><span><b>${fr ? "La base de données doit être mise à jour." : "The database needs an update."}</b> ${fr ? `Dans Supabase, ouvrez SQL Editor et lancez la migration${runs.length > 1 ? "s" : ""}` : `In Supabase, open SQL Editor and run migration${runs.length > 1 ? "s" : ""}`} <b>${runs.join(", ")}</b> (${fr ? "fichiers dans" : "files in"} <code>database/migrations</code>)${fr ? ", puis rechargez la page. Manquant :" : ", then reload. Missing:"} ${what}</span></div>`;
   if ($("sysbar")) $("sysbar").innerHTML = window.SYS; } catch {} }
 
 RX.push([/^Buy: (.*)$/, "Achat : $1"], [/^Margin: (.*)$/, "Marge : $1"]);
 RX.push([/^Sajalni result for$/, "Résultat Sajalni pour"]);
-RX.push([/^All models \((\d+)\)$/, "Tous les modèles ($1)"], [/^All suppliers \((\d+)\)$/, "Tous les fournisseurs ($1)"], [/^All sellers \((\d+)\)$/, "Tous les vendeurs ($1)"]);
+RX.push([/^All brands \((\d+)\)$/, "Toutes les marques ($1)"], [/^All models \((\d+)\)$/, "Tous les modèles ($1)"], [/^All suppliers \((\d+)\)$/, "Tous les fournisseurs ($1)"], [/^All sellers \((\d+)\)$/, "Tous les vendeurs ($1)"]);
 RX.push([/^Good morning, (.*)$/, "Bonjour, $1"], [/^Good afternoon, (.*)$/, "Bon après-midi, $1"], [/^Good evening, (.*)$/, "Bonsoir, $1"]);
 Object.assign(FR, { "Stock": "Stock", "Sales, last 7 days": "Ventes des 7 derniers jours", "Stock value": "Valeur du stock", "Phones sold": "Téléphones vendus", "in stock": "en stock", "Here is what is happening in your shop": "Voici ce qui se passe dans votre boutique" });
 Object.assign(FR, { "Overview": "Vue d'ensemble", "Inventory": "Inventaire", "Sales": "Ventes", "Verification": "Vérification", "Workshop": "Atelier", "Language": "Langue", "Theme": "Thème", "Dark": "Sombre", "Light": "Clair",
@@ -1150,7 +1272,7 @@ Object.assign(FR, { "Billing": "Facturation", "Invoices": "Factures", "Quotes": 
   "Open the PDF": "Ouvrir le PDF", "Duplicate": "Dupliquer", "Convert to invoice": "Transformer en facture", "Search client or number…": "Rechercher un client ou un numéro…", "No quote yet": "Aucun devis", "No invoice yet": "Aucune facture",
   "Nothing matches": "Aucun résultat", "Create the first one with the button above.": "Créez le premier avec le bouton ci-dessus.", "Client name *": "Nom du client *", "Phone": "Téléphone", "MF (tax number)": "MF (matricule fiscal)", "Address": "Adresse",
   "prices TTC (VAT included)": "prix TTC (TVA incluse)", "Add a line": "Ajouter une ligne", "Product": "Produit", "Product (e.g. Câble USB-C 1 m)": "Produit (ex. Câble USB-C 1 m)", "Quantity": "Quantité", "Unit price TTC": "Prix unitaire TTC", "Price TTC": "Prix TTC",
-  "Remove the line": "Supprimer la ligne", "Qty": "Qté", "Total": "Total", "Add the timbre fiscal (1,000 TND) to the total": "Ajouter le timbre fiscal (1,000 TND) au total", "Conditions": "Conditions", "Additional information": "Informations additionnelles",
+  "Remove the line": "Supprimer la ligne", "Qty": "Qté", "Total": "Total", "Add the timbre fiscal (1,000 TND) to the total": "Ajouter le timbre fiscal (1,000 TND) au total", "No timbre fiscal on a quote.": "Pas de timbre fiscal sur un devis.", "Timbre fiscal 1,000 TND added to the total (required on an invoice).": "Timbre fiscal 1,000 TND ajouté au total (obligatoire sur une facture).", "Conditions": "Conditions", "Additional information": "Informations additionnelles",
   "Generate the quote": "Générer le devis", "Generate the invoice": "Générer la facture", "Enter the client name.": "Saisissez le nom du client.", "Add at least one product.": "Ajoutez au moins un produit.", "Delete this quote?": "Supprimer ce devis ?",
   "Timbre fiscal": "Timbre fiscal", "Total HT": "Total HT" });
 RX.push([/^Invoice (T\d+)$/, "Facture $1"], [/^Invoice from quote (DV\d+)$/, "Facture depuis le devis $1"], [/^Line (\d+): enter the product and its price\.$/, "Ligne $1 : saisissez le produit et son prix."],
@@ -1223,4 +1345,22 @@ Object.assign(FR, { "Invoice type": "Type de facture", "Normal": "Normale", "Dec
   "Run database migration 012 first (VAT rate and declared invoices)": "Lancez d'abord la migration 012 de la base (taux de TVA et factures déclarées)",
   "Run database migration 012 first (settings)": "Lancez d'abord la migration 012 de la base (paramètres)" });
 RX.push([/^Invoice number (.+) already exists$/, "Le n° de facture $1 existe déjà"]);
+Object.assign(FR, { "Brand": "Marque", "Brands": "Marques", "All brands": "Toutes les marques", "No brand": "Sans marque", "Manage brands": "Gérer les marques", "Supplier phone": "Tél. du fournisseur",
+  "A Tunisian phone is always Autorisé": "Un smartphone tunisien est toujours Autorisé", "The brands offered when you add a phone, and in the Stock filter.": "Les marques proposées quand vous ajoutez un téléphone, et dans le filtre du Stock.",
+  "New brand": "Nouvelle marque", "e.g. Ulefone": "ex. Ulefone", "Add the brand": "Ajouter la marque", "In stock": "En stock", "All phones": "Tous les téléphones", "No brand yet": "Aucune marque pour l'instant",
+  "Add the first one above.": "Ajoutez la première ci-dessus.", "Brand added:": "Marque ajoutée :", "Rename the brand": "Renommer la marque", "The phones of this brand are renamed too.": "Les téléphones de cette marque sont renommés aussi.",
+  "Delete this brand?": "Supprimer cette marque ?", "Deleted": "Supprimé", "Rename": "Renommer",
+  "Type an IMEI, a serial number or a model: suggestions appear as you type.": "Tapez un IMEI, un n° de série ou un modèle : les suggestions apparaissent pendant la saisie.",
+  "Scan or type IMEI / Serial Number / model": "Scannez ou tapez IMEI / N° de série / modèle", "No phone in stock matches": "Aucun téléphone en stock ne correspond à", "Not authorised": "Non autorisé",
+  "This brand is used by phones: rename it instead": "Cette marque est utilisée par des téléphones : renommez-la plutôt", "Brand: 1 to 40 letters, digits, spaces and . & ' + -": "Marque : 1 à 40 lettres, chiffres, espaces et . & ' + -",
+  "Run database migration 013 first (brands)": "Lancez d'abord la migration 013 de la base (marques)" });
+RX.push([/^Brand (.+) already exists$/, "La marque $1 existe déjà"]);
+Object.assign(FR, { "Less": "Moins", "More actions": "Plus d'actions", "Nothing to do": "Rien à faire", "Nothing to do for": "Rien à faire pour", "Sajalni checks": "Sajalni", "blocked phones": "bloqués",
+  "repairs": "réparations", "warranties": "garanties", "prices": "prix", "backup": "sauvegarde", "Sell": "Vendre", "Edit the sale (price, client)": "Modifier la vente (prix, client)" });
+Object.assign(FR, { "All kinds": "Tous", "Edit Sajalni status": "Modifier le statut Sajalni" });
+Object.assign(FR, { "Today's ticket": "Ticket du jour", "Phones sold": "Téléphones vendus", "Repairs delivered": "Réparations livrées", "Instalments collected": "Facilités encaissées", "Refunds": "Remboursements",
+  "Cash today": "Caisse du jour", "Margin on sales": "Marge sur ventes", "See the cash register": "Voir la caisse", "in TND": "en TND", "what is waiting for you": "ce qui attend une action",
+  "do not sell": "à ne pas vendre", "price to fill in": "prix à compléter", "parallel phones": "téléphones parallèles", "Late instalments": "Facilités en retard", "due date passed": "échéance passée",
+  "to give back to the client": "à rendre au client", "Backup": "Sauvegarde", "no backup yet": "aucune sauvegarde", "days ago": "jours", "done today": "faite aujourd'hui", "Type · supplier": "Type · fournisseur",
+  "value": "valeur", "Brand": "Marque", "Not authorised in stock": "Non autorisés en stock", "Sales without a price": "Ventes sans prix", "To check on Sajalni": "À vérifier sur Sajalni", "Repairs ready": "Réparations prêtes" });
 boot();

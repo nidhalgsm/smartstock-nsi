@@ -1,3 +1,4 @@
+import re
 import time
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,25 +14,46 @@ _CACHE = {}
 OPTIONAL = ("007", "008")  # speed-ups only: the app works without them
 
 
+# only these errors mean "not created yet"; anything else (network, Render waking up, timeout) is not a missing migration
+_NOT_THERE = re.compile(r"42703|42P01|42883|PGRST20[0-9]|does not exist|could not find", re.I)
+
+
+def _probe(call):
+    """'ok', 'missing' (the database says it does not exist) or 'unknown' (could not ask: network...). Tried twice."""
+    for i in range(2):
+        try:
+            call()
+            return "ok", ""
+        except Exception as e:
+            msg = str(getattr(e, "message", None) or e)
+            if _NOT_THERE.search(msg) or _NOT_THERE.search(str(getattr(e, "code", "") or "")):
+                return "missing", msg[:120]
+            if i == 0:
+                time.sleep(0.4)
+    return "unknown", msg[:120]
+
+
 @router.get("/check")
 def check(user=Depends(current_user)):
-    """Tells which database migrations are missing (the app shows a red banner)."""
+    """Tells which database migrations are missing (the app shows a red banner). A failed connection is not
+    reported as a missing migration: the answer is then not kept, and the next check asks again."""
     if _CACHE and time.time() - _CACHE["t"] < 300:
         return _CACHE["v"]
-    missing = []
+    missing, unsure = [], 0
     for t, c, m in PROBES:
-        try:
-            sb.table(t).select(c).limit(1).execute()
-        except Exception as e:
-            missing.append({"table": t, "column": c, "migration": m, "error": str(getattr(e, "message", None) or e)[:120]})
+        state, err = _probe(lambda: sb.table(t).select(c).limit(1).execute())
+        if state == "missing":
+            missing.append({"table": t, "column": c, "migration": m, "error": err})
+        unsure += state == "unknown"
     for fn, args, m, why in (("dashboard_summary", {}, "007", "optional: only makes the dashboard faster"),
                              ("stock_models", {"p_category": None}, "008", "optional: only makes the model filter faster")):
-        try:
-            sb.rpc(fn, args).execute()
-        except Exception:
+        state, _ = _probe(lambda: sb.rpc(fn, args).execute())
+        if state == "missing":
             missing.append({"table": "function", "column": fn, "migration": m, "error": why})
-    out = {"ok": not [x for x in missing if x["migration"] not in OPTIONAL], "missing": missing, "migrations_to_run": sorted({x["migration"] for x in missing})}
-    _CACHE.update(t=time.time(), v=out)
+    out = {"ok": not [x for x in missing if x["migration"] not in OPTIONAL], "missing": missing,
+           "migrations_to_run": sorted({x["migration"] for x in missing}), "unsure": unsure}
+    if not unsure:
+        _CACHE.update(t=time.time(), v=out)
     return out
 
 

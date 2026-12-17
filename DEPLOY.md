@@ -70,7 +70,7 @@ Dans `git status`, `backend/.env` et `backend/.venv` ne doivent **pas** apparaî
    | `WHATSAPP_PHONE` | +21698151001 (facultatif) |
 
 2. Le push lance le déploiement tout seul. Sinon : **Manual Deploy > Deploy latest commit**.
-3. Attendre « Live », puis ouvrir `https://smartphone-manager.onrender.com/health`. La page doit afficher `"version":"v19"`.
+3. Attendre « Live », puis ouvrir `https://smartphone-manager.onrender.com/health`. La page doit afficher `"version":"v20"`.
 
 ## 5. Netlify (frontend)
 
