@@ -67,7 +67,7 @@ def audit(user, action, entity_type, entity_id, summary=""):
 
 def apply_search(qry, q):
     if q:
-        if not re.fullmatch(r"[\w .-]{1,40}", q):
+        if not re.fullmatch(r"[\w ./-]{1,40}", q):  # "/" allowed: model names carry their RAM/ROM ("Honor play20c 4/64")
             raise HTTPException(400, "Invalid search text")
         qry = qry.or_(f"imei1.ilike.%{q}%,imei2.ilike.%{q}%,serial_number.ilike.%{q}%,model.ilike.%{q}%,"
                       f"supplier_name.ilike.%{q}%,owner_name.ilike.%{q}%")

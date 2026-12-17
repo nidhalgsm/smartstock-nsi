@@ -20,7 +20,7 @@ router = APIRouter(tags=["backup"])
 TABLES = {"devices": "*", "sales": "*", "repairs": "*", "tasjil_checks": "*", "customers": "*", "supplier_payments": "*",
           "instalment_plans": "*", "instalment_payments": "*",
           "documents": "id,kind,number,ref_number,doc_date,client_name,client_address,client_mf,client_phone,items,timbre,notes,total_ttc,sale_id,customer_id,created_at,deleted_at,tva_rate,tva_note,regime,manual_no",
-          "app_settings": "key,value,updated_at"}
+          "app_settings": "key,value,updated_at", "brands": "id,name,created_at"}
 # columns added by a later migration: if it is not run yet, the table is read without them
 LATER = {"documents": ",tva_rate,tva_note,regime,manual_no"}
 _EMAILS = {}

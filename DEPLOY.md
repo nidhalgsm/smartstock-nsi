@@ -40,6 +40,7 @@ Lancer, dans l'ordre, les migrations pas encore lancées. Chaque fichier peut ê
 | `database/migrations/010_documents.sql` | Facturation |
 | `database/migrations/011_customers_cash_suppliers_instalments.sql` | clients, caisse, fournisseurs, facilités |
 | `database/migrations/012_invoice_vat_declared_settings.sql` | **v23** : TVA, factures déclarées, suppression, paramètres |
+| `database/migrations/013_brands_supplier_phone.sql` | **v26** : marques (+ marque remplie pour les téléphones existants), téléphone du fournisseur |
 
 Ouvrir le fichier, tout copier, le coller dans le SQL Editor, puis cliquer sur Run. Le message attendu est « Success ».
 
@@ -70,7 +71,7 @@ Dans `git status`, `backend/.env` et `backend/.venv` ne doivent **pas** apparaî
    | `WHATSAPP_PHONE` | +21698151001 (facultatif) |
 
 2. Le push lance le déploiement tout seul. Sinon : **Manual Deploy > Deploy latest commit**.
-3. Attendre « Live », puis ouvrir `https://smartphone-manager.onrender.com/health`. La page doit afficher `"version":"v20"`.
+3. Attendre « Live », puis ouvrir `https://smartphone-manager.onrender.com/health`. La page doit afficher `"version":"v21"`.
 
 ## 5. Netlify (frontend)
 

@@ -142,6 +142,7 @@ def create_doc(d: DocIn, user=Depends(current_user)):
     data = d.model_dump(mode="json", exclude={"doc_date"} if d.doc_date is None else set())
     data["items"] = [{"desc": i.desc, "qty": i.qty, "ttc": float(round(i.ttc, 3))} for i in d.items]
     data["tva_rate"] = float(d.tva_rate.quantize(Decimal("0.01")))
+    data["timbre"] = d.kind == "facture"  # timbre fiscal: always on an invoice, never on a quote
     if d.kind != "facture" or d.sale_id:
         data["regime"], data["manual_no"] = "normale", None  # quotes and phone-sale invoices: normal numbering
     elif d.regime == "declaree":
@@ -172,7 +173,7 @@ def create_doc(d: DocIn, user=Depends(current_user)):
     if number is None:
         args = {"p_kind": d.kind, "p_regime": data["regime"]} if "regime" in data else {"p_kind": d.kind}
         number = sb.rpc("next_doc_number", args).execute().data
-    data.update(number=number, total_ttc=str(total_ttc(data["items"], d.timbre)), created_by=user.id)
+    data.update(number=number, total_ttc=str(total_ttc(data["items"], data["timbre"])), created_by=user.id)
     data["customer_id"] = d.customer_id or upsert_customer(d)
     row = sb.table("documents").insert(data).execute().data[0]
     audit(user, f"{d.kind}.create", "document", row["id"], f"{d.kind} {d.manual_no if data.get('regime') == 'declaree' else number} {d.client_name}")

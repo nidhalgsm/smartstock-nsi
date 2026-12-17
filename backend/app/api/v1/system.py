@@ -9,7 +9,8 @@ router = APIRouter(prefix="/system", tags=["system"])
 # (table, column, migration that adds it)
 PROBES = [("devices", "sajalni_status", "002"), ("devices", "status_reason", "003"), ("devices", "color", "004"), ("devices", "ram", "004"), ("devices", "rom", "004"),
           ("sales", "client_name", "004"), ("devices", "owner_name", "005"), ("devices", "is_repair", "005"), ("repairs", "owner_name", "006"), ("sales", "invoice_no", "009"), ("documents", "id", "010"), ("sales", "cancelled_at", "011"), ("customers", "id", "011"), ("instalment_plans", "id", "011"),
-          ("documents", "regime", "012"), ("app_settings", "key", "012")]
+          ("documents", "regime", "012"), ("app_settings", "key", "012"),
+          ("brands", "id", "013"), ("devices", "brand", "013"), ("devices", "supplier_phone", "013")]
 _CACHE = {}
 OPTIONAL = ("007", "008")  # speed-ups only: the app works without them
 

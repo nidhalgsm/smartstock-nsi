@@ -80,3 +80,17 @@ def device_model(name, ram=None, rom=None):
     base, nram, nrom = split_model(name)
     conflict = bool((nram and ram and nram != ram) or (nrom and rom and nrom != rom))
     return model_key(base), ram or nram, rom or nrom, base, conflict
+
+
+# ---------- brand of a phone, read from the first word of its model name (only when it is sure) ----------
+BRAND_ALIASES = {"galaxy": "Samsung", "samsung": "Samsung", "redmi": "Xiaomi", "xiaomi": "Xiaomi", "poco": "Xiaomi", "mi": "Xiaomi",
+                 "iphone": "Apple", "apple": "Apple", "ipad": "Apple", "honor": "Honor", "huawei": "Huawei", "infinix": "Infinix",
+                 "infinixe": "Infinix", "itel": "Itel", "tecno": "Tecno", "oppo": "Oppo", "vivo": "Vivo", "realme": "Realme",
+                 "alcatel": "Alcatel", "logicom": "Logicom", "evertek": "Evertek", "smartek": "Smartek", "nokia": "Nokia",
+                 "motorola": "Motorola", "moto": "Motorola", "zte": "ZTE", "lenovo": "Lenovo", "oneplus": "OnePlus",
+                 "pixel": "Google", "google": "Google"}  # same list as migration 013
+
+
+def guess_brand(model):
+    first = re.sub(r"[^a-z0-9]", "", ((model or "").strip().split() or [""])[0].lower())
+    return BRAND_ALIASES.get(first)

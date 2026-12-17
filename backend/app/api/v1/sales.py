@@ -113,13 +113,15 @@ def sellers(user=Depends(current_user)):
 def list_sales(q: Optional[str] = None, page: int = 1, page_size: int = 10, date_from: Optional[str] = None,
                date_to: Optional[str] = None, model: Optional[str] = None, category: Optional[Literal["tunisien", "parallele"]] = None,
                seller: Optional[str] = None, no_price: bool = False, ram: Optional[int] = None, rom: Optional[int] = None,
-               user=Depends(current_user)):
+               brand: Optional[str] = None, user=Depends(current_user)):
     """Sold phones: device data + latest sale, newest first, paginated."""
     qry = sb.table("devices").select("*, sales!inner(*)", count="exact").eq("status", "sold").is_("sales.cancelled_at", "null").order("updated_at", desc=True)
     if no_price:
         qry = qry.is_("sales.sale_price", "null")
     if category:
         qry = qry.eq("category", category)
+    from .devices import brand_filter
+    qry = brand_filter(qry, brand)
     if norm_model(model):  # one model = every way it is written
         from .devices import model_ids
         qry = qry.in_("id", model_ids(model, "sold"))

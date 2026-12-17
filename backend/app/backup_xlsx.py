@@ -133,19 +133,19 @@ def build_xlsx(data):
     ws.auto_filter.ref = None
     ws["A10"].font = ws["B10"].font = Font(bold=True)
 
-    phone_cols = [("Modèle", 28, None), ("Type", 12, None), ("IMEI 1", 18, None), ("IMEI 2", 18, None), ("N° de série", 20, None),
-                  ("Couleur", 12, None), ("RAM (Go)", 9, INT), ("ROM (Go)", 9, INT), ("Fournisseur", 18, None),
+    phone_cols = [("Marque", 12, None), ("Modèle", 28, None), ("Type", 12, None), ("IMEI 1", 18, None), ("IMEI 2", 18, None), ("N° de série", 20, None),
+                  ("Couleur", 12, None), ("RAM (Go)", 9, INT), ("ROM (Go)", 9, INT), ("Fournisseur", 18, None), ("Tél. fournisseur", 14, None),
                   ("Date d'achat", 12, DAY), ("Prix d'achat", 13, MONEY), ("Sajalni", 13, None)]
 
     def phone(d):
-        return [d.get("model"), _type(d), d.get("imei1"), d.get("imei2"), d.get("serial_number"), color(d.get("color"))[0], d.get("ram"), d.get("rom"),
-                d.get("supplier_name"), _day(d.get("purchase_date")), _num(d.get("purchase_price")), SAJ.get(d.get("sajalni_status"), "")]
+        return [d.get("brand"), d.get("model"), _type(d), d.get("imei1"), d.get("imei2"), d.get("serial_number"), color(d.get("color"))[0], d.get("ram"), d.get("rom"),
+                d.get("supplier_name"), d.get("supplier_phone"), _day(d.get("purchase_date")), _num(d.get("purchase_price")), SAJ.get(d.get("sajalni_status"), "")]
 
     # ---- Stock (phones in the shop now)
     in_shop = sorted([d for d in alive if d.get("status") != "sold"], key=lambda d: ((d.get("model") or "").lower(), d.get("purchase_date") or ""))
     ws = _sheet(wb, "Stock", phone_cols + [("Statut", 14, None), ("Raison", 24, None), ("Propriétaire (réparé)", 20, None), ("Notes", 30, None)],
            [phone(d) + [STATUS.get(d.get("status"), d.get("status")), d.get("status_reason"), d.get("owner_name"), d.get("notes")] for d in in_shop])
-    _paint(ws, 6, [color(d.get("color"))[1] for d in in_shop])
+    _paint(ws, 7, [color(d.get("color"))[1] for d in in_shop])
 
     # ---- Ventes
     rows = []
@@ -167,7 +167,7 @@ def build_xlsx(data):
                         _num((sale_of.get(d["id"]) or {}).get("sale_price")), (sale_of.get(d["id"]) or {}).get("client_name"),
                         "Oui" if d.get("deleted_at") else "", _dt(d.get("created_at"))]
             for d in every])
-    _paint(ws, 6, [color(d.get("color"))[1] for d in every])
+    _paint(ws, 7, [color(d.get("color"))[1] for d in every])
 
     # ---- Factures, devis, avoirs
     rows = []

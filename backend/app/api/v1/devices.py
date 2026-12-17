@@ -1,4 +1,5 @@
 import re
+import time
 from collections import Counter
 from datetime import datetime, timezone
 from typing import List, Literal, Optional
@@ -6,7 +7,7 @@ from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException
 from ...core import sb, current_user, audit, apply_search, paged, clean_date, fetch_all
 from ...schemas import DeviceIn
-from ...payload import drop_repair_columns, norm_model, like_escape, group_models, saj_of, device_model, model_name
+from ...payload import drop_repair_columns, norm_model, like_escape, group_models, saj_of, device_model, model_name, guess_brand
 
 router = APIRouter(prefix="/devices", tags=["devices"])
 now = lambda: datetime.now(timezone.utc).isoformat()
@@ -37,6 +38,9 @@ def create_device(d: DeviceIn, user=Depends(current_user)):
         raise HTTPException(409, f"This phone already exists ({dup})")
     data = d.model_dump(exclude_none=True)
     data.update(canon_model(d.model, d.ram, d.rom))
+    if not d.is_repair and d.category == "tunisien":
+        data["sajalni_status"] = "autorise"  # a Tunisian phone is always "Autorisé" when it comes in (only a Parallèle one is chosen)
+    data = with_brand(data)
     if d.is_repair:  # repaired phone nobody collected: it is SOLD, so it stays in stock; no supplier / Sajalni status
         data.pop("supplier_name", None)
         data.pop("sajalni_status", None)
@@ -54,8 +58,9 @@ def list_devices(status: Optional[str] = None, category: Optional[str] = None, q
                  page: int = 1, page_size: int = 10, date_from: Optional[str] = None,
                  date_to: Optional[str] = None, is_repair: Optional[bool] = None, model: Optional[str] = None,
                  sajalni: Optional[Literal["a_verifier", "autorise", "non_autorise", "all"]] = None, supplier: Optional[str] = None,
-                 ram: Optional[int] = None, rom: Optional[int] = None, user=Depends(current_user)):
+                 ram: Optional[int] = None, rom: Optional[int] = None, brand: Optional[str] = None, user=Depends(current_user)):
     qry = sb.table("devices").select("*", count="exact").is_("deleted_at", "null").order("created_at", desc=True)
+    qry = brand_filter(qry, brand)
     if status:
         qry = qry.eq("status", status)
     if category:
@@ -138,10 +143,19 @@ def model_ids(model, status=None):
 
 
 @router.get("/values")
-def values(field: Literal["model", "supplier"] = "model", status: Literal["in_stock", "sold"] = "in_stock",
+def values(field: Literal["model", "supplier", "brand"] = "model", status: Literal["in_stock", "sold"] = "in_stock",
            category: Optional[Literal["tunisien", "parallele"]] = None, user=Depends(current_user)):
     """Names that exist in the database, with how many phones each (filter lists: models, suppliers).
     Models: one entry per name + RAM/ROM, so "Honor play10" (3/64) and "HONOR PLAY10 3GB/64GB" are one line."""
+    if field == "brand":
+        if not has_brands():
+            return []
+        def qb():
+            x = sb.table("devices").select("brand").eq("status", status).is_("deleted_at", "null")
+            return (x.eq("category", category) if category else x).order("id")
+        c = Counter((r.get("brand") or "").strip() for r in fetch_all(qb))
+        out = sorted(({"value": k, "count": v} for k, v in c.items() if k), key=lambda e: e["value"].lower())
+        return out + ([{"value": NO_BRAND, "count": c[""], "label": "no_brand"}] if c.get("") else [])
     if field == "model":
         def qm():
             x = sb.table("devices").select("id,model,ram,rom").eq("status", status).is_("deleted_at", "null").not_.is_("model", "null")
@@ -157,6 +171,40 @@ def values(field: Literal["model", "supplier"] = "model", status: Literal["in_st
 
 # ---------- one name per phone model: "Honor play20c" (4/64) and "Honor play20c 4/64" are the same model ----------
 _SCHEMA_RAM, _SCHEMA_ROM = {2, 3, 4, 6, 8, 12, 16}, {32, 64, 128, 256, 512}  # values the phone form accepts
+
+
+# ---------- brands (migration 013) ----------
+NO_BRAND = "-"  # filter value for "phones without a brand"
+_M13 = {"ok": None, "t": 0.0}
+
+
+def has_brands():
+    """True when migration 013 (brand, supplier_phone) has run; asked again every minute until it has."""
+    if _M13["ok"] is None or (not _M13["ok"] and time.time() - _M13["t"] > 60):
+        try:
+            sb.table("devices").select("brand").limit(1).execute()
+            _M13["ok"] = True
+        except Exception:
+            _M13["ok"] = False
+        _M13["t"] = time.time()
+    return _M13["ok"]
+
+
+def with_brand(data):
+    """Brand guessed from the model when not chosen; both new columns left out before migration 013."""
+    if not has_brands():
+        data.pop("brand", None)
+        data.pop("supplier_phone", None)
+        return data
+    if not data.get("brand"):
+        data["brand"] = guess_brand(data.get("model"))
+    return data
+
+
+def brand_filter(qry, brand):
+    if not brand or not has_brands():
+        return qry
+    return qry.is_("brand", "null") if brand == NO_BRAND else qry.ilike("brand", like_escape(brand.strip()))
 
 
 def _best_base(bases: Counter):
@@ -281,6 +329,7 @@ def update_device(device_id: str, d: DeviceIn, user=Depends(current_user)):
         raise HTTPException(409, f"Another phone already uses {dup}")
     data = d.model_dump()
     data.update(canon_model(d.model, d.ram, d.rom))
+    data = with_brand(data)
     if d.is_repair:
         data["supplier_name"] = data["sajalni_status"] = None
     data["updated_at"] = now()

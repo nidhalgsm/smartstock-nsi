@@ -28,7 +28,7 @@ def _period(a, b):
 
 def cash_data(a, b):
     lo, hi = bounds(a, b)
-    on_credit = {p["sale_id"] for p in fetch_all(lambda: sb.table("instalment_plans").select("sale_id").not_.is_("sale_id", "null").order("id"))}
+    on_credit = {p["sale_id"] for p in fetch_all(lambda: sb.table("instalment_plans").select("sale_id").not_.is_("sale_id", "null").is_("deleted_at", "null").order("id"))}
     days = defaultdict(lambda: {"sales": 0.0, "sales_count": 0, "repairs": 0.0, "repairs_count": 0, "instalments": 0.0, "instalments_count": 0, "refunds": 0.0, "refunds_count": 0})
     for s in fetch_all(lambda: sb.table("sales").select("id,sale_date,sale_price").gte("sale_date", lo).lte("sale_date", hi).order("id")):
         if s["id"] not in on_credit:
@@ -41,7 +41,7 @@ def cash_data(a, b):
     for p in fetch_all(lambda: sb.table("instalment_payments").select("id,paid_at,amount").is_("deleted_at", "null").gte("paid_at", lo).lte("paid_at", hi).order("id")):
         d = days[tn_day(p["paid_at"])]; d["instalments"] += float(p["amount"]); d["instalments_count"] += 1
     rows = []
-    for k in sorted(days):
+    for k in sorted(days, reverse=True):  # most recent day first
         d = days[k]; rows.append({"date": k, **{x: round(v, 3) if isinstance(v, float) else v for x, v in d.items()},
                                   "total": round(d["sales"] + d["repairs"] + d["instalments"] - d["refunds"], 3)})
     tot = {x: round(sum(r[x] for r in rows), 3) for x in ("sales", "sales_count", "repairs", "repairs_count", "instalments", "instalments_count", "refunds", "refunds_count", "total")}
@@ -64,7 +64,8 @@ def month_bounds(m):
 def month_stats(m):
     a, b = month_bounds(m)
     lo, hi = bounds(a, b)
-    sales = fetch_all(lambda: sb.table("sales").select("id,sale_price,devices(model,purchase_price)").is_("cancelled_at", "null").gte("sale_date", lo).lte("sale_date", hi).order("id"))
+    from .dashboard import revenue_sales, _iso  # instalments count in the month they were fully paid
+    sales = revenue_sales(_iso(lo), _iso(hi), "id,sale_date,sale_price,devices(model,purchase_price)")
     revenue = sum(float(s["sale_price"] or 0) for s in sales)
     margin = sum(float(s["sale_price"]) - float(s["devices"]["purchase_price"]) for s in sales
                  if s["sale_price"] is not None and s.get("devices") and s["devices"].get("purchase_price") is not None)

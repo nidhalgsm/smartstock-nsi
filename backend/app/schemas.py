@@ -30,9 +30,11 @@ class DeviceIn(BaseModel):
     rom: Optional[Literal[32, 64, 128, 256, 512]] = None
     owner_name: Optional[str] = None
     is_repair: bool = False
+    brand: Optional[str] = None           # Samsung, Xiaomi... (list on the Marques page); guessed from the model if empty
+    supplier_phone: Optional[str] = None  # phone number of the supplier
 
     @field_validator("imei1", "imei2", "serial_number", "model", "supplier_name", "notes", "sajalni_status",
-                     "color", "owner_name", mode="before")
+                     "color", "owner_name", "brand", "supplier_phone", mode="before")
     @classmethod
     def blank_to_none(cls, v):
         return None if v is None else (str(v).strip() or None)
@@ -41,6 +43,20 @@ class DeviceIn(BaseModel):
     @classmethod
     def model_tidy(cls, v):
         return norm_model(v)
+
+    @field_validator("brand")
+    @classmethod
+    def brand_tidy(cls, v):
+        if v is not None and not re.fullmatch(r"[\w .&'+-]{1,40}", v):
+            raise ValueError("Brand: letters, digits, spaces and . & ' + - only (max 40)")
+        return v
+
+    @field_validator("supplier_phone")
+    @classmethod
+    def phone_tidy(cls, v):
+        if v is not None and not re.fullmatch(r"[0-9+ ()./-]{4,30}", v):
+            raise ValueError("Supplier phone: digits, spaces and + ( ) . / - only")
+        return v
 
     @field_validator("sajalni_status")
     @classmethod

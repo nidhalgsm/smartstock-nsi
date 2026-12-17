@@ -37,19 +37,19 @@ const fx = p => p.startsWith("/documents/by-sale") ? Promise.reject(new Error("N
   errs.length = before;
   vm.runInThisContext(`modal("<p>x</p>")`); const ov = created.filter(e => e.id === "modal").pop(), clickInside = ov.onclick({ target: {} });
   if (clickInside === false) errs.push("pop-up overlay cancels clicks inside it (dead Save button)"); else out.push("popup-click:ok");
-  // model filter: the select is filled from /devices/models and the choice is sent to /devices
-  els.f_model = el(); global.__calls = [];
-  vm.runInThisContext(`api = async p => { __calls.push(p); return __fx(p); }; L.stock.model = "honor x7d"; L.stock.cat = ""; page = "stock"; list("stock");`);
+  // brand filter: the select is filled from /devices/values?field=brand and the choice is sent to /devices
+  els.f_brand = el(); global.__calls = [];
+  vm.runInThisContext(`api = async p => { __calls.push(p); return __fx(p); }; L.stock.brand = "honor x7d"; L.stock.cat = ""; page = "stock"; list("stock");`);
   await new Promise(r => setTimeout(r, 30));
-  const sel = String(els.f_model.innerHTML);
-  if (!sel.includes("Honor X7d (3)") || !/value="Honor X7d" selected/.test(sel) || !sel.includes("All models (2)")) errs.push("model select wrong: " + sel);
-  else if (!__calls.some(p => p.startsWith("/devices?") && p.includes("model=honor+x7d"))) errs.push("model filter not sent: " + __calls.join(" "));
-  else out.push("model-filter:ok");
-  vm.runInThisContext(`setF("stock", "from", "2026-01-01")`); if (String(els.fcnt.textContent) !== "2") errs.push("filter count wrong: " + els.fcnt.textContent); else out.push("filter-count:ok");
+  const sel = String(els.f_brand.innerHTML);
+  if (!sel.includes("Honor X7d (3)") || !/value="Honor X7d" selected/.test(sel) || !/>(Brand|Marque)<\/option>/.test(sel) || !__calls.some(p => p.includes("field=brand"))) errs.push("brand select wrong: " + sel);
+  else if (!__calls.some(p => p.startsWith("/devices?") && p.includes("brand=honor+x7d"))) errs.push("brand filter not sent: " + __calls.join(" "));
+  else out.push("brand-filter:ok");
+  vm.runInThisContext(`setF("stock", "from", "2026-01-01")`); if (String(els.fcnt.textContent) !== "1") errs.push("filter count wrong: " + els.fcnt.textContent); else out.push("filter-count:ok");
   vm.runInThisContext(`clearF("stock")`); if (vm.runInThisContext(`nFilters("stock")`) !== 0) errs.push("clear filters failed"); else out.push("clear:ok");
   // every list sends its filters to the server
-  global.__calls = []; vm.runInThisContext(`Object.assign(L.sold, { cat: "parallele", model: "Galaxy", seller: "Nidhal", from: "2026-12-01" }); page = "sold"; list("sold");`); await new Promise(r => setTimeout(r, 30));
-  const sc = __calls.find(p => p.startsWith("/sales?")) || ""; if (!/category=parallele/.test(sc) || !/model=Galaxy/.test(sc) || !/seller=Nidhal/.test(sc) || !/date_from=2026-12-01/.test(sc)) errs.push("sold filters not sent: " + sc); else out.push("sold-filters:ok");
+  global.__calls = []; vm.runInThisContext(`Object.assign(L.sold, { cat: "parallele", brand: "Galaxy", seller: "Nidhal", from: "2026-12-01" }); page = "sold"; list("sold");`); await new Promise(r => setTimeout(r, 30));
+  const sc = __calls.find(p => p.startsWith("/sales?")) || ""; if (!/category=parallele/.test(sc) || !/brand=Galaxy/.test(sc) || !/seller=Nidhal/.test(sc) || !/date_from=2026-12-01/.test(sc)) errs.push("sold filters not sent: " + sc); else out.push("sold-filters:ok");
   global.__calls = []; vm.runInThisContext(`Object.assign(L.stock, { supplier: "Ahmed", saj: "non_autorise" }); page = "stock"; list("stock");`); await new Promise(r => setTimeout(r, 30));
   const dc = __calls.find(p => p.startsWith("/devices?")) || ""; if (!/supplier=Ahmed/.test(dc) || !/sajalni=non_autorise/.test(dc) || vm.runInThisContext(`nFilters("stock")`) !== 2) errs.push("stock filters not sent: " + dc); else out.push("stock-filters:ok");
   vm.runInThisContext(`clearF("stock"); clearF("sold")`);
