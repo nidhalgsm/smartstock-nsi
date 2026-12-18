@@ -55,7 +55,9 @@ const fx = p => p.startsWith("/documents/by-sale") ? Promise.reject(new Error("N
   vm.runInThisContext(`clearF("stock"); clearF("sold")`);
   global.__calls = []; vm.runInThisContext(`DP = "30d"; page = "dash"; dash();`); await new Promise(r => setTimeout(r, 30));
   if (!__calls.some(p => /^\/dashboard\/period\?date_from=\d{4}-\d\d-\d\d&date_to=/.test(p))) errs.push("dashboard period not asked"); else out.push("period:ok");
-  const dv = String(els.v.innerHTML); if (!/kpis k4/.test(dv) || !/To do/.test(dv) || !/Repairs ready/.test(dv) || !__calls.some(p => p.startsWith("/repairs/counts"))) errs.push("simple dashboard incomplete"); else out.push("dash-todo:ok");
+  // v29 counter dashboard: search + quick buttons, today, "To do" (same list as the bell), stock, sales
+  const dv = Object.values(els).map(e => String(e.innerHTML || "")).join(" ");
+  if (!/class="counter"/.test(dv) || !/id="dtodo"/.test(dv) || !/To do/.test(dv) || !/id="dsales"/.test(dv) || !__calls.some(p => p.startsWith("/repairs/counts")) || !__calls.some(p => p.startsWith("/cash?date_from="))) errs.push("counter dashboard incomplete"); else out.push("dash-todo:ok");
   // Sajalni page: the 3 cards show the counts, the chosen card is the list asked from the server
   global.__calls = []; vm.runInThisContext(`api = async p => { __calls.push(p); return __fx(p); }; L.tasjil.f = "non_autorise"; L.tasjil.page = 1; page = "tasjil"; tasjilPage();`);
   await new Promise(r => setTimeout(r, 30));

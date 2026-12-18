@@ -1,6 +1,6 @@
 # SmartStock NSI : journal des modifications
 
-Version finale : **v28** du 17 décembre 2026. Le serveur affiche `"version":"v21"` sur `/health`, car le code du serveur n'a plus changé depuis la v26.
+Version actuelle : **v29** du 18 décembre 2026. Le serveur affiche `"version":"v22"` sur `/health`.
 
 ---
 
@@ -65,6 +65,30 @@ Pour une base **vide** (nouveau projet Supabase) : lance `database/01_schema_fre
 ---
 
 ## 4. Journal par version
+
+### v29 : tableau de bord « comptoir », panneau de détail, Administration (18/12)
+- **Tableau de bord :**
+  - en haut, une grande recherche (scanner ou taper un IMEI, un modèle, un client) et des boutons rapides : Vendre, Ajouter un téléphone, Nouvelle facture, Nouvelle réparation ;
+  - **Aujourd'hui :** caisse du jour comparée à hier, ventes, marge, atelier ;
+  - **À traiter :** seulement ce qui demande une action, avec un bouton direct ;
+  - **Stock :** nombre et valeur, par type, marques principales, stock lent ;
+  - **Ventes :** période dans la carte ;
+  - **Dernières ventes.**
+- **Cloche :** la même liste que « À traiter ».
+- **Panneau de détail :** un clic sur une ligne de Stock ou de Vendus ouvre un panneau à droite (en bas de l'écran sur téléphone) avec les infos, l'historique et toutes les actions. Chaque ligne garde un seul bouton (Vendre ou Facture).
+- **Annuler au lieu de « Êtes-vous sûr ? » :** pour les suppressions (téléphone, marque, client, paiements, facilité, réparation, devis, dernière facture), l'action attend 6 secondes et le bouton « Annuler » la rattrape.
+- **Ajouter un téléphone plus vite :**
+  - **Remplissage auto :** un modèle déjà connu propose de remplir la marque, la RAM/ROM, la couleur, le fournisseur et les prix ;
+  - **Saisie en série :** « Enregistrer et ajouter un autre » garde tout sauf les IMEI.
+- **Pages vides utiles :** une phrase qui explique la page, avec le bouton pour commencer.
+- **Page Administration** (menu Données) :
+  - afficher ou masquer chaque page du menu, pour tous les appareils ;
+  - coordonnées de la boutique imprimées sur les factures ;
+  - TVA par défaut, durées de garantie, lignes par page ;
+  - apparence.
+- **Téléphone :** les listes deviennent des cartes simples (modèle, type et marque, prix, Sajalni).
+- **Serveur :** `/system/settings` gère les pages, la boutique et les valeurs par défaut. Les alertes de garantie suivent les durées choisies.
+- **Base de données :** aucune migration (table `app_settings` de la migration 012).
 
 ### v28 : design « Sidi Bou Saïd » (17/12)
 - Menu bleu nuit avec ses sections, fond papier clair, police Fira Sans, bleu de Sidi Bou Saïd par défaut.

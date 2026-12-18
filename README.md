@@ -205,3 +205,6 @@ To change an image: replace it in `design/` and run `python tools/build_assets.p
 - Stock / Vendus : Tous / Tunisien / Parallèle / Réparés, Marque, RAM, ROM, Sajalni directement dans la barre ; « Plus » pour le reste. Statut et Supprimer sont dans « Voir ».
 - Téléphone : barre flottante avec Vendre au centre.
 - Aucun changement de base de données ni du serveur.
+
+## v29 — Tableau de bord comptoir, panneau de détail, Administration
+- Voir CHANGELOG.md (v29). Aucune migration. `/health` affiche "v22".

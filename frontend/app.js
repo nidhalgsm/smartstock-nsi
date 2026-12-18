@@ -67,6 +67,8 @@ const ICONS = {
   merge: `<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/>`,
   home: `<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>`,
   grid: `<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>`,
+  sparkle: `<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5"/>`,
+  settings: `<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>`,
   dots: `<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>`
 };
 const ic = n => ICONS[n] ? `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>` : "";
@@ -188,18 +190,22 @@ const NAV = [["dash", "{{dash}}", "Dashboard", "Overview"], ["stock", "{{box}}",
   ["sell", "{{banknote}}", "Sell", "Sales"], ["sold", "{{receipt}}", "Sold phones", "Sales"], ["billing", "{{printer}}", "Billing", "Sales"], ["customers", "{{users}}", "Customers", "Sales"], ["warranty", "{{award}}", "Warranty", "Sales"],
   ["cash", "{{wallet}}", "Cash register", "Finance"], ["instalments", "{{calendar}}", "Instalments", "Finance"],
   ["tasjil", "{{shield}}", "Tasjil Sajalni", "Verification"], ["repairs", "{{wrench}}", "Repairs", "Workshop"], ["tools", "{{toolbox}}", "Tools", "Workshop"],
-  ["backups", "{{database}}", "Backups", "Data"], ["activity", "{{activity}}", "Activity", "Settings", true]];
+  ["backups", "{{database}}", "Backups", "Data"], ["admin", "{{settings}}", "Administration", "Data"], ["activity", "{{activity}}", "Activity", "Settings", true]];
 // sections the shop can switch off in the menu (saved on the server, so every PC / phone follows)
 let FEAT = (() => { try { return { suppliers: true, customers: true, ...JSON.parse(localStorage.getItem("feat") || "{}") }; } catch { return { suppliers: true, customers: true }; } })();
 const navOn = k => FEAT[k] !== false;
-async function loadFeat() { try { const r = await api("/system/settings"), was = JSON.stringify(FEAT); FEAT = { ...FEAT, ...r.features }; localStorage.setItem("feat", JSON.stringify(FEAT));
+// shop details and default values (Administration page); the built-in values stay until the server answers
+let DEF = (() => { try { return { tva: 19, warranty_phone: 12, warranty_battery: 3, page_size: 20, ...JSON.parse(localStorage.getItem("defs") || "{}") }; } catch { return { tva: 19, warranty_phone: 12, warranty_battery: 3, page_size: 20 }; } })();
+function useSettings(r) { if (r.shop) { Object.assign(SHOP, r.shop); try { localStorage.setItem("shop", JSON.stringify(r.shop)); } catch {} }
+  if (r.defaults) { DEF = { ...DEF, ...r.defaults }; TVA = +DEF.tva; try { localStorage.setItem("defs", JSON.stringify(DEF)); } catch {} } }
+async function loadFeat() { try { const r = await api("/system/settings"), was = JSON.stringify(FEAT); FEAT = { ...FEAT, ...r.features }; localStorage.setItem("feat", JSON.stringify(FEAT)); useSettings(r);
     if (JSON.stringify(FEAT) !== was) { if (!navOn(page)) page = "dash"; shell(); } } catch {} }
 async function setFeat(k) { const v = !navOn(k); try { const r = await api("/system/settings", { method: "PUT", body: JSON.stringify({ [k]: v }) }); FEAT = { ...FEAT, ...r.features }; localStorage.setItem("feat", JSON.stringify(FEAT));
     toast(`${tx(k === "suppliers" ? "Suppliers" : "Customers")} ${tx(v ? "switched on" : "switched off")}`, true); if (!navOn(page)) page = "dash"; closeMenu(true); shell(); } catch (e) { toast(e.message); } }
 // small line under the page title (date on the dashboard, number of phones on the lists)
 function subTitle(t, title) { const c = $("crumb"), h = $("ttl"); if (!c) return; c.textContent = t; c.classList.add("sub"); if (title && h) h.textContent = title; }
 const crumb = n => `SmartStock {{chev_right}} <span>${n[3]}</span>`;
-const go = (p, a = null) => { if (!navOn(p)) p = "dash"; if (page && page !== p) { resetF(page); FOPEN = false; } page = p; arg = a; if (!document.querySelector(".side") || !$("v")) return shell(); const n = NAV.find(n => n[0] === p);
+const go = (p, a = null) => { closePanel(); if (!navOn(p)) p = "dash"; if (page && page !== p) { resetF(page); FOPEN = false; } page = p; arg = a; if (!document.querySelector(".side") || !$("v")) return shell(); const n = NAV.find(n => n[0] === p);
   document.querySelectorAll(".nav button").forEach(b => { const on = b.dataset.k === p; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
   const nx = $("navx"); if (nx && nx.hidden && nx.querySelector(`[data-k="${p}"]`)) toggleMore(true);
   $("ttl").textContent = tx(n[2]); $("crumb").innerHTML = crumb(n); $("crumb").classList.remove("sub"); $("shell").dataset.p = p; $("topx").innerHTML = ""; moveInd(); closeSide(); renderPage(); window.scrollTo(0, 0); };
@@ -217,7 +223,7 @@ function shell() { const { em, nm } = meName(), n = NAV.find(n => n[0] === page)
   <div class="scrim" onclick="closeSide()"></div>
   <main><header class="top"><button class="ico mob" aria-label="Open menu" onclick="openSide()">{{menu}}</button><div class="ttl"><small class="crumb" id="crumb">${crumb(n)}</small><h1 id="ttl">${n[2]}</h1></div><div class="topx" id="topx"></div>
   <button class="search" onclick="quick()" aria-label="Search">{{search}}<span>Search phones, IMEI, owners…</span><kbd>Ctrl K</kbd></button>
-  <button class="ico bell" title="Notifications" aria-label="Notifications" onclick="bellOpen()">{{bell}}<i id="bellN" class="dotn"></i></button>
+  <button class="ico bell" title="Notifications" aria-label="Notifications" onclick="bellOpen(this)">{{bell}}<i id="bellN" class="dotn"></i></button>
   <button class="me" onclick="profileMenu(this)" aria-label="Account menu" aria-haspopup="menu" title="${esc(em)}"><span class="av">${esc(nm.slice(0, 2))}</span></button></header>
   <div id="sysbar"></div><div id="v" class="view"></div></main>
   <nav class="tabbar glass" aria-label="Quick navigation"><span class="tab-ind" id="tabInd"></span>${[["dash", "{{home}}", "Home"], ["stock", "{{box}}", "Stock"], ["sell", "{{banknote}}", "Sell"], ["billing", "{{receipt}}", "Invoices"]].map(([k, i, l]) => `<button data-k="${k}" class="${k === "sell" ? "tb-sell" : ""}" onclick="go('${k}')">${i}<span>${l}</span></button>`).join("")}<button data-k="more" onclick="openSide()">{{grid}}<span>More</span></button></nav></div>`;
@@ -241,10 +247,7 @@ function menuHtml() { const { em, nm } = meName(), dark = document.documentEleme
   <button class="mi" role="menuitem" onclick="toggleTheme();menuRefresh()">{{${dark ? "moon" : "sun"}}}<span>Theme</span><small>${dark ? "Dark" : "Light"}</small></button>
   <button class="mi" role="menuitemcheckbox" aria-checked="${LITE}" onclick="toggleLite();menuRefresh()">{{zap}}<span>Lite mode (faster)</span><i class="sw ${LITE ? "on" : ""}"></i></button>
   <label class="mi">{{palette}}<span>Accent colour</span><input type="color" id="acc" value="${ACC}" oninput="setAccent(this.value)" aria-label="Accent colour"></label>
-  <hr><p class="mi-h">Sections</p>
-  <button class="mi" role="menuitemcheckbox" aria-checked="${navOn("suppliers")}" onclick="setFeat('suppliers')">{{truck}}<span>Suppliers</span><i class="sw ${navOn("suppliers") ? "on" : ""}"></i></button>
-  <button class="mi" role="menuitemcheckbox" aria-checked="${navOn("customers")}" onclick="setFeat('customers')">{{users}}<span>Customers list</span><i class="sw ${navOn("customers") ? "on" : ""}"></i></button>
-  <hr><button class="mi" role="menuitem" onclick="closeMenu(true);go('activity')">{{activity}}<span>Activity</span></button><button class="mi" role="menuitem" onclick="closeMenu(true);go('backups')">{{database}}<span>Backups</span></button>
+  <hr><button class="mi" role="menuitem" onclick="closeMenu(true);go('admin')">{{settings}}<span>Administration</span></button><button class="mi" role="menuitem" onclick="closeMenu(true);go('activity')">{{activity}}<span>Activity</span></button><button class="mi" role="menuitem" onclick="closeMenu(true);go('backups')">{{database}}<span>Backups</span></button>
   <hr><button class="mi danger" role="menuitem" onclick="closeMenu(true);sb.auth.signOut()">{{logout}}<span>Sign out</span></button>`; }
 function profileMenu(b) { if (closeMenu()) return; MB = b; const r = b.getBoundingClientRect(), m = document.createElement("div"), mw = 280; m.className = "menu"; m.id = "menu"; m.setAttribute("role", "menu"); m.innerHTML = menuHtml();
   let left = r.left + mw > innerWidth - 12 ? r.right - mw : r.left; m.style.left = Math.max(12, left) + "px";
@@ -258,7 +261,7 @@ function rowMenu(b, items) { if (closeMenu() && MB === b) { MB = null; return; }
   const f = m.querySelector(".mi"); if (f) f.focus({ preventScroll: true }); }
 function closeMenu(instant) { const m = $("menu"); if (!m) return false; m.removeAttribute("id"); if (instant === true) m.remove(); else { m.classList.add("out"); setTimeout(() => m.remove(), 150); } return true; }
 function menuRefresh() { const m = $("menu"); if (m) m.innerHTML = menuHtml(); }
-document.addEventListener("click", e => { if ($("menu") && !e.target.closest(".menu") && !e.target.closest(".me") && !e.target.closest(".rmb")) closeMenu(); });
+document.addEventListener("click", e => { if ($("menu") && !e.target.closest(".menu") && !e.target.closest(".me") && !e.target.closest(".rmb") && !e.target.closest(".bell")) closeMenu(); });
 function countUp() { document.querySelectorAll("[data-n]").forEach(el => { const n = +el.dataset.n, t0 = performance.now(), f = t => { const p = Math.min(1, (t - t0) / 900); el.textContent = Math.round(n * (1 - (1 - p) ** 3)).toLocaleString("fr-FR"); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
 
 // ---------- dashboard ----------
@@ -272,7 +275,7 @@ let DP = (() => { try { const v = localStorage.getItem("dp"); return PERIODS.som
 const tnDay = d => d.toLocaleDateString("en-CA", { timeZone: "Africa/Tunis" });   // YYYY-MM-DD in Tunisia
 function periodRange(k) { const now = new Date(), t = tnDay(now), back = n => { const d = new Date(now); d.setDate(d.getDate() - n); return tnDay(d); };
   return k === "today" ? [t, t] : k === "7d" ? [back(6), t] : k === "30d" ? [back(29), t] : k === "month" ? [t.slice(0, 8) + "01", t] : [t.slice(0, 5) + "01-01", t]; }
-function setPeriod(k) { DP = k; try { localStorage.setItem("dp", k); } catch {} dash(); }
+function setPeriod(k) { DP = k; try { localStorage.setItem("dp", k); } catch {} if ($("dsales")) dashSales(); else dash(); }
 // points of the chart: one per day (up to 31 days) or one per month
 function periodSeries(pr, k) { const [a, b] = periodRange(k), out = []; pr = { ...pr, days: pr.days || {} };
   if (k === "year") { for (let m = 1; m <= +b.slice(5, 7); m++) { const pre = `${b.slice(0, 4)}-${String(m).padStart(2, "0")}`; out.push({ l: new Date(+b.slice(0, 4), m - 1, 1).toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { month: "short" }), v: Object.entries(pr.days).filter(([d]) => d.startsWith(pre)).reduce((t, [, e]) => t + e.revenue, 0) }); } return out; }
@@ -280,36 +283,73 @@ function periodSeries(pr, k) { const [a, b] = periodRange(k), out = []; pr = { .
   return out; }
 // dashboard: 4 numbers, one chart, a to-do list, the latest sales
 const TODO_SHORT = { search: "Sajalni checks", ban: "blocked phones", wrench: "repairs", award: "warranties", receipt: "prices", database: "backup" };
-async function dash() { $("v").innerHTML = `<div class="dash"><div class="ticket sk"></div><div class="card sk h2"></div></div>`;
-  const tp = $("topx"); if (tp) tp.innerHTML = `<div class="period" role="group" aria-label="Period">${PERIODS.map(([k, l]) => `<button type="button" class="${k === DP ? "on" : ""}" aria-pressed="${k === DP}" onclick="setPeriod('${k}')">${l}</button>`).join("")}</div>`;
-  subTitle(new Date().toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { weekday: "long", day: "numeric", month: "long" }));
-  try { const [a0, b0] = periodRange(DP), [t0] = periodRange("today"), Z = {};
-    const [s, sl, pr, al, rc, np, lb, cs, td, ip] = await Promise.all([api("/dashboard/summary"), api("/sales?page_size=5"), api(`/dashboard/period?date_from=${a0}&date_to=${b0}`), api("/alerts?days=30").catch(() => Z), api("/repairs/counts").catch(() => Z),
-      api("/sales/missing-price").catch(() => Z), api("/backup/last").catch(() => Z), api(`/cash?date_from=${t0}&date_to=${t0}`).catch(() => Z), api(`/dashboard/period?date_from=${t0}&date_to=${t0}`).catch(() => Z), api("/instalments?page_size=1").catch(() => Z)]);
-    const bkDays = lb.created_at ? Math.floor((Date.now() - new Date(lb.created_at)) / 864e5) : null, ct = cs.totals || {}, now = new Date();
-    const pl = tx((PERIODS.find(p => p[0] === DP) || [])[1]), rate = pr.revenue_tnd ? Math.round(pr.gross_margin_tnd / pr.revenue_tnd * 100) : null;
-    const days = periodSeries(pr, DP), mx = Math.max(1, ...days.map(d => d.v)), every = Math.ceil(days.length / 16), last = days.length - 1;
-    const tline = (l, v) => `<div class="t-row"><span>${l}</span><i></i><b>${v ? money3(v) : "—"}</b></div>`;
-    const todo = [["bad", (al.blocked || []).length, "Not authorised in stock", "do not sell", "L.tasjil.f='non_autorise';L.tasjil.page=1;go('tasjil')"],
-      ["warn", np.count || 0, "Sales without a price", "price to fill in", "L.sold.noprice=true;L.sold.page=1;go('sold')"],
-      ["warn", (al.to_check || []).length, "To check on Sajalni", "parallel phones", "L.tasjil.f='a_verifier';L.tasjil.page=1;go('tasjil')"],
-      ["bad", (ip.counts || {}).late || 0, "Late instalments", "due date passed", "go('instalments')"],
-      ["ok", rc.ready || 0, "Repairs ready", "to give back to the client", "RP.status='ready';RP.page=1;go('repairs')"],
-      ["warn", bkDays == null || bkDays > 7 ? "!" : 0, "Backup", bkDays == null ? "no backup yet" : bkDays ? `${bkDays} ${tx("days ago")}` : "done today", "go('backups')"]];
-    $("v").innerHTML = `<div class="dash">
-    <section class="ticket" aria-label="Today's ticket"><div class="t-head"><b>Today's ticket</b><small>${now.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "Africa/Tunis" })} · ${now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Tunis" })}</small></div>
-      <div class="t-row"><span>Phones sold</span><i></i><b>${ct.sales_count || 0}</b></div>${tline("Sales", ct.sales)}${tline("Repairs delivered", ct.repairs)}${tline("Instalments collected", ct.instalments)}${tline("Refunds", ct.refunds)}
-      <div class="t-total"><span>Cash today</span><b>${money(ct.total || 0)}<small>TND</small></b></div>
-      <div class="t-foot"><span>${tx("Margin on sales")} : ${money3(td.gross_margin_tnd || 0)}</span><button type="button" class="lnk" onclick="go('cash')">See the cash register {{arrow_right}}</button></div></section>
-    <section class="card dchart"><div class="card-h"><h3><span>Sales</span> <small>${pl} · ${tx("in TND")}</small></h3></div>
-      <div class="bars" style="--n:${days.length}">${days.map((d, i) => `<i class="${d.v ? i === last ? "hi" : "" : "zero"}" style="height:${d.v ? Math.max(3, d.v / mx * 100) : 0}%" title="${esc(d.l)} : ${money(d.v)} TND"></i>`).join("")}</div>
-      <div class="axis" style="--n:${days.length}">${days.map((d, i) => `<span>${i % every && i !== last ? "" : esc(d.l)}</span>`).join("")}</div>
-      <div class="kpis k4"><div><small>Revenue</small><b>${money(pr.revenue_tnd)}</b><em>TND</em></div><div><small>Margin</small><b>${money(pr.gross_margin_tnd)}</b><em>${rate == null ? "TND" : rate + " %"}</em></div><div><small>In stock</small><b>${s.in_stock}</b><em>${money(s.stock_value_tnd)} TND</em></div></div></section></div>
-    <section class="card dtodo"><div class="card-h"><h3><span>To do</span> <small>what is waiting for you</small></h3></div><div class="todo">${todo.map(([c, n, t, sub, act]) => `<button type="button" class="td" onclick="${act}"><b class="n ${n ? c : ""}">${n}</b><span>${t}<small>${sub}</small></span></button>`).join("")}</div></section>
-    <section class="card dsales"><div class="card-h"><h3>Latest sales</h3><button class="lnk" onclick="go('sold')">View all {{arrow_right}}</button></div><div class="scroll"><table class="tbl"><thead><tr><th>Phone</th><th class="hide-sm">Client</th><th class="hide-sm">Date</th><th style="text-align:right">Price</th></tr></thead><tbody>${sl.items.slice(0, 5).map(d => { const z = d.sale || {}; return `<tr><td>${devLine(d)}<small class="sub2">${esc(d.imei1 || d.serial_number || "")}</small></td><td class="hide-sm">${esc(z.client_name || "—")}</td><td class="hide-sm">${dShort(z.sale_date)}</td><td style="text-align:right"><b class="pr">${z.sale_price == null ? "—" : money3(z.sale_price)}</b></td></tr>`; }).join("") || `<tr><td colspan="4"><div class="empty">{{receipt}}<b>No sales yet</b><small>Sales you record will show here.</small></div></td></tr>`}</tbody></table></div></section>`;
-  } catch (e) { toast(e.message); } }
+// ---------- "To do": the same list on the dashboard and in the bell ----------
+async function todoData() { const Z = {}, [al, np, ip, rc, lb] = await Promise.all([api("/alerts?days=30").catch(() => Z), api("/sales/missing-price").catch(() => Z), api("/instalments?page_size=1").catch(() => Z), api("/repairs/counts").catch(() => Z), api("/backup/last").catch(() => Z)]);
+  const bk = lb.created_at ? Math.floor((Date.now() - new Date(lb.created_at)) / 864e5) : null, ic = ip.counts || {};
+  const all = [["bad", (al.blocked || []).length, "Not authorised in stock", tx("do not sell"), "View", "L.tasjil.f='non_autorise';L.tasjil.page=1;go('tasjil')", "tasjil"],
+    ["warn", np.count || 0, "Sales without a price", tx("price to fill in"), "Fill in", "L.sold.noprice=true;L.sold.page=1;go('sold')"],
+    ["warn", (al.to_check || []).length, "To check on Sajalni", tx("parallel phones"), "Check", "L.tasjil.f='a_verifier';L.tasjil.page=1;go('tasjil')", "tasjil"],
+    ["bad", ic.late || 0, "Late instalments", `${tx("due date passed")}${ic.to_collect ? ` · ${money3(ic.to_collect)} ${tx("to collect")}` : ""}`, "Remind", "go('instalments')", "instalments"],
+    ["ok", rc.ready || 0, "Repairs ready", tx("to give back to the client"), "View", "RP.status='ready';RP.page=1;go('repairs')", "repairs"],
+    ["warn", bk == null ? "!" : bk > 7 ? `${bk} ${tx("d")}` : 0, "Backup", bk == null ? tx("no backup yet") : `${bk} ${tx("days ago")}`, "Back up", "go('backups')", "backups"],
+    ["warn", (al.warranty || []).length, "Warranties ending", tx("within 30 days"), "View", "go('warranty')", "warranty"]].filter(t => !t[6] || navOn(t[6]));
+  return { todo: all.filter(t => t[1]), done: all.filter(t => !t[1]).map(t => t[2]), slow: (al.slow || []).length }; }
+const todoRow = ([c, n, t, sub, btn, act]) => `<li><span class="n ${c}">${n}</span><span class="tt">${tx(t)}<small>${sub}</small></span><button type="button" class="pill g sm" onclick="closeMenu(true);${act}">${tx(btn)}</button></li>`;
+// ---------- dashboard: the shop counter (search, quick buttons), today, to do, stock, sales ----------
+async function dash() { const name = meName().nm, h = +new Date().toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Tunis" });
+  subTitle(new Date().toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { weekday: "long", day: "numeric", month: "long" }), `${h < 18 ? "Hello" : "Good evening"}, ${name}`);
+  $("v").innerHTML = `<section class="counter"><div class="sugw scanw"><label class="scan">{{search}}<input id="dq" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dsug" autocomplete="off" placeholder="Scan or type an IMEI, a model, a client" oninput="dqType()" onkeydown="dqKey(event)" onblur="setTimeout(dqClose,150)"></label><button type="button" class="ico scanb" title="Scan" aria-label="Scan a barcode" onclick="scan('dq',dqType)">{{camera}}</button><div class="sug" id="dsug" role="listbox" hidden></div></div>
+    <div class="quick"><button type="button" class="q main" onclick="go('sell')">{{banknote}}<span>Sell</span></button><button type="button" class="q" onclick="go('add')">{{plus}}<span>Add phone</span></button>${navOn("billing") ? `<button type="button" class="q" onclick="go('billing');setTimeout(()=>window.docForm&&docForm({}),300)">{{receipt}}<span>New invoice</span></button>` : ""}${navOn("repairs") ? `<button type="button" class="q" onclick="go('repairs');setTimeout(()=>window.repairForm&&repairForm(),300)">{{wrench}}<span>New repair</span></button>` : ""}</div></section>
+    <section class="today" id="dtoday">${'<div class="tcell"><div class="sk h1"></div></div>'.repeat(4)}</section>
+    <div class="grid2"><section class="card dtodo" id="dtodo"><div class="sk h2"></div></section><section class="card dstock" id="dstock"><div class="sk h2"></div></section></div>
+    <div class="grid2"><section class="card dsales" id="dsales"><div class="sk h2"></div></section><section class="card dlast" id="dlast"><div class="sk h2"></div></section></div>`;
+  const Z = {}, d0 = periodRange("today")[0], y0 = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return tnDay(d); })();
+  api(`/cash?date_from=${y0}&date_to=${d0}`).catch(() => Z).then(async cs => { const pt = await api(`/dashboard/period?date_from=${d0}&date_to=${d0}`).catch(() => Z); if (page !== "dash" || !$("dtoday")) return;
+    const day = k => (cs.days || []).find(x => x.date === k) || {}, t = day(d0), y = day(y0), dl = y.total ? Math.round((((t.total || 0) - y.total) / Math.abs(y.total)) * 100) : null;
+    const cell = (label, v, sub, cls = "", extra = "") => `<div class="tcell ${cls}"><small>${label}</small><b>${money(v || 0)}<em>TND</em></b><span ${extra}>${sub}</span></div>`;
+    $("dtoday").innerHTML = cell(tx("Cash today"), t.total, dl == null ? tx("No figure for yesterday") : `${dl >= 0 ? "+" : "−"} ${Math.abs(dl)} % ${tx("vs yesterday")}`, "tc-main", `class="delta ${dl == null ? "" : dl >= 0 ? "up" : "down"}"`)
+      + cell(tx("Sales"), t.sales, `${t.sales_count || 0} ${tx((t.sales_count || 0) > 1 ? "phones sold" : "phone sold")}`)
+      + cell(tx("Margin"), pt.gross_margin_tnd, pt.revenue_tnd ? `${Math.round(pt.gross_margin_tnd / pt.revenue_tnd * 100)} % ${tx("of sales")}` : tx("on today's sales"))
+      + cell(tx("Workshop"), t.repairs, `${t.repairs_count || 0} ${tx((t.repairs_count || 0) > 1 ? "repairs delivered" : "repair delivered")}`); });
+  todoData().then(r => { if (page !== "dash" || !$("dtodo")) return; window.TODO = r; updateBell();
+    $("dtodo").innerHTML = `<div class="card-h"><h3><span>To do</span> <small>${r.todo.length ? `${r.todo.length} ${tx(r.todo.length > 1 ? "things are waiting for you" : "thing is waiting for you")}` : tx("Nothing is waiting")}</small></h3></div>
+      ${r.todo.length ? `<ul class="tasks">${r.todo.map(todoRow).join("")}</ul>` : `<div class="empty">{{check_circle}}<b>${tx("All clear")}</b><small>${tx("Nothing needs your attention right now.")}</small></div>`}
+      ${r.done.length && r.todo.length ? `<p class="allok">{{check}} <span>${tx("Up to date")} : ${r.done.map(x => tx(x)).join(", ")}</span></p>` : ""}`; }).catch(() => {});
+  Promise.all([api("/dashboard/summary"), api("/devices?status=in_stock&category=tunisien&is_repair=false&page_size=1").catch(() => Z), api("/devices?status=in_stock&category=parallele&is_repair=false&page_size=1").catch(() => Z),
+    api("/devices?status=in_stock&is_repair=true&page_size=1").catch(() => Z), api("/devices/values?field=brand").catch(() => []), api("/alerts?days=30").catch(() => Z)]).then(([s, tn, pa, rp, br, al]) => { if (page !== "dash" || !$("dstock")) return;
+    const n = [tn.total || 0, pa.total || 0, rp.total || 0], sum = n[0] + n[1] + n[2] || 1, list = (Array.isArray(br) ? br : []).filter(b => b.value !== "-").sort((a, b) => b.count - a.count);
+    const top = list.slice(0, 4), rest = (s.in_stock || 0) - top.reduce((t, b) => t + b.count, 0), rows = top.map(b => [b.value, b.count]).concat(rest > 0 ? [[tx("Others"), rest]] : []), mx = Math.max(1, ...rows.map(r => r[1])), slow = (al.slow || []).length;
+    $("dstock").innerHTML = `<div class="card-h"><h3>Stock</h3><button class="lnk" onclick="go('stock')">See the stock {{arrow_right}}</button></div>
+      <div class="stk"><b>${s.in_stock || 0}</b><span>${tx("phones")}<small>${tx("purchase value")} ${money(s.stock_value_tnd)} TND</small></span></div>
+      <div class="split" role="img" aria-label="${tx("By type")}">${[["var(--ac)", n[0]], ["color-mix(in oklab, var(--ac) 45%, var(--card))", n[1]], ["var(--warn)", n[2]]].map(([c, v]) => v ? `<i style="flex:${v / sum};background:${c}"></i>` : "").join("")}</div>
+      <div class="legend">${[["tunisien", "Tunisien", "var(--ac)", n[0]], ["parallele", "Parallèle", "color-mix(in oklab, var(--ac) 45%, var(--card))", n[1]], ["repaired", "Repaired", "var(--warn)", n[2]]].map(([k, l, c, v]) => `<button type="button" onclick="L.stock.cat='${k}';L.stock.page=1;go('stock')"><i style="background:${c}"></i>${tx(l)} ${v}</button>`).join("")}</div>
+      ${rows.length ? `<ul class="brands">${rows.map(([b, v]) => `<li><span>${esc(b)}</span><i><b style="width:${v / mx * 100}%"></b></i><em>${v}</em></li>`).join("")}</ul>` : ""}
+      ${slow ? `<button type="button" class="slow" onclick="go('tools')">{{clock}} ${slow} ${tx(slow > 1 ? "phones in stock for more than 30 days" : "phone in stock for more than 30 days")}</button>` : ""}`; }).catch(e => toast(e.message));
+  dashSales();
+  api("/sales?page_size=5").then(sl => { if (page !== "dash" || !$("dlast")) return;
+    $("dlast").innerHTML = `<div class="card-h"><h3>Latest sales</h3><button class="lnk" onclick="go('sold')">View all {{arrow_right}}</button></div>
+      ${sl.items.length ? `<ul class="last">${sl.items.slice(0, 5).map(d => { const z = d.sale || {}; return `<li><span class="lm">${devLine(d)}<small dir="auto">${esc(z.client_name || "—")}</small></span><span class="lp"><b>${z.sale_price == null ? "—" : money3(z.sale_price)}</b><small>${dShort(z.sale_date)}</small></span></li>`; }).join("")}</ul>`
+        : `<div class="empty">{{receipt}}<b>No sales yet</b><small>${tx("Your sales will show here.")}</small><button class="pill" onclick="go('sell')">{{banknote}} Sell a phone</button></div>`}`; }).catch(() => {}); }
+async function dashSales() { const e = $("dsales"); if (!e) return; const [a0, b0] = periodRange(DP); let pr; try { pr = await api(`/dashboard/period?date_from=${a0}&date_to=${b0}`); } catch (er) { return toast(er.message); } if (page !== "dash" || !$("dsales")) return;
+  const days = periodSeries(pr, DP), mx = Math.max(1, ...days.map(d => d.v)), every = Math.ceil(days.length / 14), last = days.length - 1;
+  $("dsales").innerHTML = `<div class="card-h"><h3>Sales</h3><div class="period" role="group" aria-label="Period">${PERIODS.filter(p => p[0] !== "today").map(([k, l]) => `<button type="button" class="${k === DP ? "on" : ""}" aria-pressed="${k === DP}" onclick="setPeriod('${k}')">${l}</button>`).join("")}</div></div>
+    <div class="sumline"><span><small>Revenue</small><b>${money(pr.revenue_tnd)} TND</b></span><span><small>Margin</small><b>${money(pr.gross_margin_tnd)} TND</b></span><span><small>Sold</small><b>${pr.sales_count ?? pr.count ?? "—"}</b></span></div>
+    <div class="bars" style="--n:${days.length}">${days.map((d, i) => `<i class="${d.v ? i === last ? "hi" : "" : "zero"}" style="height:${d.v ? Math.max(3, d.v / mx * 100) : 0}%" title="${esc(d.l)} : ${money(d.v)} TND"></i>`).join("")}</div>
+    <div class="axis" style="--n:${days.length}">${days.map((d, i) => `<span>${i % every && i !== last ? "" : esc(d.l)}</span>`).join("")}</div>`; }
+// counter search: phones (in stock or sold) and repairs; Enter on a full IMEI opens the phone
+let DQT;
+function dqType() { clearTimeout(DQT); DQT = setTimeout(dqRun, 220); }
+async function dqRun() { const inp = $("dq"), box = $("dsug"); if (!inp || !box) return; const q = inp.value.trim(); if (q.length < 2 || !/^[\w .+\/-]{1,40}$/.test(q)) return dqClose();
+  try { const [d, r] = await Promise.all([api("/devices?page_size=6&q=" + encodeURIComponent(q)), navOn("repairs") ? api("/repairs?page_size=3&q=" + encodeURIComponent(q)).catch(() => ({ items: [] })) : { items: [] }]); if (inp.value.trim() !== q) return;
+    const it = d.items.map(x => `<button type="button" class="sugi" role="option" onmousedown="event.preventDefault()" onclick="quickOpen('${esc(x.imei1 || x.serial_number || "")}','${x.status}','${x.id}')">${devLine(x)}<small>${esc(x.imei1 || x.serial_number || "")} · ${tx(x.status === "sold" ? "Sold" : x.status === "in_stock" ? "In stock" : x.status || "")}</small></button>`)
+      .concat(r.items.map(x => `<button type="button" class="sugi" role="option" onmousedown="event.preventDefault()" onclick="RP.q='${esc(q)}';RP.page=1;RP.status='';go('repairs')">{{wrench}} ${esc(x.owner_name || "—")}<small>${esc(x.model || "")} · ${tx(RS[x.status] || "")}</small></button>`));
+    box.innerHTML = it.join("") || `<p class="sug-none">${tx("Nothing found")}</p>`; box.hidden = false; inp.setAttribute("aria-expanded", "true"); } catch {} }
+function dqKey(e) { const box = $("dsug"), it = box ? [...box.querySelectorAll(".sugi")] : [], i = it.indexOf(document.activeElement);
+  if (e.key === "Enter") { e.preventDefault(); if (it[0]) it[0].click(); else dqRun(); } if (e.key === "ArrowDown" && it[0]) { e.preventDefault(); (it[i + 1] || it[0]).focus(); } if (e.key === "Escape") dqClose(); }
+function dqClose() { const b = $("dsug"), i = $("dq"); if (b) b.hidden = true; if (i) i.setAttribute("aria-expanded", "false"); }
 // 359,000 (3 decimals, comma) and 17/12 · 11:05, as on the receipts
 const money3 = n => Number(n || 0).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).replace(/\s/g, " ");
+const dDay = s => s ? new Date(s).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Tunis" }) : "—";
 const dShort = s => s ? new Date(s).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Africa/Tunis" }) + " · " + new Date(s).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Tunis" }) : "—";
 // ---------- lists (stock + sold) ----------
 // filters start empty: after a refresh, and every time you leave a page (see go)
@@ -378,7 +418,7 @@ function list(kind) { const st = L[kind], sold = kind === "sold";
   load(kind); }
 // ---------- page numbers (‹ 1 2 3 … 11 ›) + phones per page, on every list ----------
 const PG = {}, SIZES = [10, 20, 30, 40, 50, 100];
-const psize = k => { try { const v = +localStorage.getItem("PS_" + k); return SIZES.includes(v) ? v : 20; } catch { return 20; } };
+const psize = k => { const d = SIZES.includes(+DEF.page_size) ? +DEF.page_size : 20; try { const v = +localStorage.getItem("PS_" + k); return SIZES.includes(v) ? v : d; } catch { return d; } };
 const pageList = (cur, n) => n <= 7 ? [...Array(n)].map((_, i) => i + 1) : cur <= 4 ? [1, 2, 3, 4, 5, 0, n] : cur >= n - 3 ? [1, 0, n - 4, n - 3, n - 2, n - 1, n] : [1, 0, cur - 1, cur, cur + 1, 0, n];
 function pager(k, st, total, run) { PG[k] = { st, run }; const size = psize(k), pages = Math.max(1, Math.ceil(total / size)), cur = st.page, a = total ? (cur - 1) * size + 1 : 0, b = Math.min(total, cur * size);
   const nb = (n, label, icon) => `<button type="button" class="pg" aria-label="${label}" title="${label}" ${n < 1 || n > pages ? "disabled" : ""} onclick="pgGo('${k}',${n})">${icon}</button>`;
@@ -391,22 +431,64 @@ async function load(kind) { if (page === "tools") return tlLoad(); const st = L[
   fillOpts(kind);   // name lists + counts follow every change (add / edit / delete / sell)
   if (sold && st.cat) p.set("category", st.cat); if (st.brand) p.set("brand", st.brand); if (st.ram) p.set("ram", st.ram); if (st.rom) p.set("rom", st.rom); if (!sold && st.supplier) p.set("supplier", st.supplier); if (!sold && st.saj) p.set("sajalni", st.saj); if (sold && st.seller) p.set("seller", st.seller); if (sold && st.noprice) p.set("no_price", "true"); if (st.q) p.set("q", st.q); if (st.from) p.set("date_from", st.from); if (st.to) p.set("date_to", st.to);
   try { const r = await api((sold ? "/sales?" : "/devices?") + p), pages = Math.max(1, Math.ceil(r.total / size)); if (st.page > pages) { st.page = pages; return load(kind); }
-    ROWS[kind] = r.items; $("tb").innerHTML = r.items.map((x, i) => row(x, i, kind)).join("") || (nFilters(kind) || st.q ? '<tr><td colspan="6"><div class="empty">{{search}}<b>No phone matches</b><small>Change or clear the filters.</small></div></td></tr>' : '<tr><td colspan="6"><div class="empty">{{box}}<b>Nothing here yet</b><small>Add a phone or change the filters.</small></div></td></tr>');
+    ROWS[kind] = r.items; $("tb").innerHTML = r.items.map((x, i) => row(x, i, kind)).join("") || `<tr><td colspan="6">${nFilters(kind) || st.q ? emptyBox("search", "No phone matches", "Change the search or the filters.", `<button class="pill g" onclick="L.${kind}.q='';clearF('${kind}')">{{x}} ${tx("Clear the search and filters")}</button>`)
+      : sold ? emptyBox("receipt", "No sale yet", "Every phone you sell shows here, with its invoice and warranty.", `<button class="pill" onclick="go('sell')">{{banknote}} ${tx("Sell a phone")}</button>`)
+      : emptyBox("box", "No phone in stock", "Add your phones: scan the IMEI, the rest is filled in for known models.", `<button class="pill" onclick="go('add')">{{plus}} ${tx("Add phone")}</button>`)}</td></tr>`;
+    if (PANEL_NEXT) { const j = r.items.findIndex(x => x.id === PANEL_NEXT); PANEL_NEXT = null; if (j >= 0) openPanel(kind, j); }
+    else if (PANEL && PANEL.kind === kind) { const j = r.items.findIndex(x => x.id === PANEL.id); j >= 0 ? openPanel(kind, j) : closePanel(); }
     $("pg").innerHTML = pager(kind, st, r.total, () => load(kind)); if (page === kind) { const base = `${r.total} ${tx("phones")}`; if (kind === "stock" && !nFilters(kind) && !st.q) api("/dashboard/summary").then(x => { if (page === "stock") subTitle(`${base} · ${tx("value")} ${money(x.stock_value_tnd)} TND`); }).catch(() => subTitle(base)); else subTitle(base); }
   } catch (e) { toast(e.message); } }
 function row(x, i, kind) { const s = x.sale || {}, rep = !!x.is_repair, sold = kind === "sold";
-  const c1 = sold ? `${devLine(x)}<br><small>${fdate(s.sale_date)}${s.client_name ? " · {{user}} " + esc(s.client_name) : ""}</small>` : `${devLine(x)}${rep && x.owner_name ? `<br><small>{{user}} ${esc(x.owner_name)}</small>` : ""}${x.days ? `<br><small class="tl-days">${x.days} days in stock</small>` : ""}${x.status && x.status !== "in_stock" && x.status_reason ? `<br><small>${esc(x.status_reason)}</small>` : ""}`;
+  const mline = `<small class="m-only">${[CAT[x.category], x.brand].filter(Boolean).map(esc).join(" · ")}</small>`;
+  const c1 = sold ? `${devLine(x)}${mline}<br><small>${fdate(s.sale_date)}${s.client_name ? " · {{user}} " + esc(s.client_name) : ""}</small>` : `${devLine(x)}${mline}${rep && x.owner_name ? `<br><small>{{user}} ${esc(x.owner_name)}</small>` : ""}${x.days ? `<br><small class="tl-days">${x.days} days in stock</small>` : ""}${x.status && x.status !== "in_stock" && x.status_reason ? `<br><small>${esc(x.status_reason)}</small>` : ""}`;
   const c5 = sold ? s.sale_price == null ? `<button class="pill w addp" onclick="editSale(${i})">{{plus}} Add the price</button>` : `<b class="pr">${fmt(s.sale_price)}</b><br><small>Margin: ${s.sale_price != null && x.purchase_price != null ? fmt(s.sale_price - x.purchase_price) : "—"}</small>` : `<b class="pr">${fmt(x.expected_sale_price)}</b><br><small>Buy: ${fmt(x.purchase_price)}</small>`;
-  const acts = sold ? `<button class="pill w" title="Invoice" onclick="receipt(${i})">{{receipt}} Invoice</button><button class="ico" title="Edit Sajalni status" aria-label="Edit Sajalni status" onclick="editSaj(${i})">{{shield}}</button><button class="ico" title="History" aria-label="History" onclick="hist('${x.id}')">{{clock}}</button><button class="ico" title="Edit the sale (price, client)" aria-label="Edit the sale" onclick="editSale(${i})">{{pencil}}</button><button class="ico danger" title="Cancel the sale (return)" aria-label="Cancel the sale" onclick="cancelSale(${i})">{{undo}}</button>`
-    : `${x.status && x.status !== "in_stock" ? "" : `<button class="pill w" onclick="go('sell','${esc(x.imei1 || x.serial_number || "")}')">{{banknote}} Sell</button>`}<button class="ico" title="View" aria-label="View" onclick="readDev(${i})">{{eye}}</button><button class="ico" title="Edit" aria-label="Edit" onclick="editDev(${i})">{{pencil}}</button><button class="ico" title="History" aria-label="History" onclick="hist('${x.id}')">{{clock}}</button>`;
-  return `<tr><td>${c1}</td><td><code>${esc(x.imei1 || "—")}</code><br><small>S/N ${esc(x.serial_number || "—")}</small></td><td><b class="t-${x.category}">${CAT[x.category]}</b><br><small>${rep ? "{{wrench}} Repaired" : esc(x.supplier_name || "—")}</small></td><td>${rep ? "<small>—</small>" : badge(x.sajalni_status || (x.category === "parallele" ? "a_verifier" : null))}</td><td class="r">${c5}</td><td><div class="acts">${acts}</div></td></tr>`; }
+  const acts = (sold ? `<button class="pill w" title="Invoice" onclick="receipt(${i})">{{receipt}} Invoice</button>`
+    : x.status && x.status !== "in_stock" ? "" : `<button class="pill w" onclick="go('sell','${esc(x.imei1 || x.serial_number || "")}')">{{banknote}} Sell</button>`) + `<button class="ico" title="Details" aria-label="Details" onclick="openPanel('${kind}',${i})">{{chev_right}}</button>`;
+  return `<tr class="clk" tabindex="0" onclick="openPanel('${kind}',${i})" onkeydown="if(event.key==='Enter'&&event.target===this)openPanel('${kind}',${i})"><td>${c1}</td><td><code>${esc(x.imei1 || "—")}</code><br><small>S/N ${esc(x.serial_number || "—")}</small></td><td><b class="t-${x.category}">${CAT[x.category]}</b><br><small>${rep ? "{{wrench}} Repaired" : esc(x.supplier_name || "—")}</small></td><td>${rep ? "<small>—</small>" : badge(x.sajalni_status || (x.category === "parallele" ? "a_verifier" : null))}</td><td class="r">${c5}</td><td><div class="acts" onclick="event.stopPropagation()">${acts}</div></td></tr>`; }
 const readDev = i => { const x = ROWS.stock[i]; modal(`<h3>${esc(x.model || "—")}</h3><dl>${[["Owner", x.owner_name], ["Color", x.color], ["RAM / ROM", (x.ram || "—") + " / " + (x.rom || "—") + " GB"], ["IMEI 2", x.imei2], ["S/N", x.serial_number], ["Supplier", x.supplier_name], ["Purchase", fmt(x.purchase_price)], ["Expected", fmt(x.expected_sale_price)], ["Sajalni", SAJ[x.sajalni_status]], ["Notes", x.notes]].filter(([k, v]) => k !== "Owner" || v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v || "—")}</dd>`).join("")}</dl><div class="acts"><button class="pill g" onclick="closeModal();statusForm('${x.id}')">{{sliders}} Status</button><button class="pill g" onclick="closeModal();delDev(${i})">{{trash}} Delete</button><button class="pill" onclick="closeModal()">Close</button></div>`); };
 const editDev = i => { modal(`<h3>Edit phone</h3>${formHtml(ROWS.stock[i])}`); toggleRepair(); fillBrands(); };
-async function delDev(i) { const x = ROWS.stock[i]; if (!await ask(`"${x.model || x.imei1 || "this phone"}" will be removed from your stock.`, { title: "Delete this phone?", ok: "Delete", danger: true })) return; try { await api("/devices/" + x.id, { method: "DELETE" }); load("stock"); } catch (e) { toast(e.message); } }
+async function delDev(i) { const x = ROWS.stock[i], tr = $("tb") && $("tb").children[i]; closePanel();
+  undoable(`${x.model || x.imei1 || tx("Phone")} ${tx("removed from the stock")}`, async () => { await api("/devices/" + x.id, { method: "DELETE", keepalive: true }); if (page === "stock") load("stock"); }, hideTr(tr)); }
 // edit the Sajalni status of a SOLD phone (only this field)
 const editSaj = i => { const x = ROWS.sold[i]; modal(`<h3>{{shield}} ${esc(x.model || "—")}</h3><small>Sajalni status</small><select id="ss"><option value="">To check</option>${Object.entries(SAJ).map(([k, v]) => `<option value="${k}" ${sj(x.sajalni_status) === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="pill" onclick="saveSaj('${x.id}')">Save</button>`); };
 async function saveSaj(id) { try { await api(`/devices/${id}/sajalni`, { method: "PATCH", body: JSON.stringify({ sajalni_status: $("ss").value || null }) }); closeModal(); toast("Saved", true); load("sold"); } catch (e) { toast(e.message); } }
 
+
+// ---------- detail panel (right side; a sheet from the bottom on a phone): everything about one phone and all its actions ----------
+let PANEL = null, PANEL_NEXT = null;
+function openPanel(kind, i) { const x = (ROWS[kind] || [])[i]; if (!x) return; PANEL = { kind, i, id: x.id }; const sold = kind === "sold", s = x.sale || {}, rep = !!x.is_repair;
+  document.querySelectorAll("#tb tr").forEach((t, j) => t.classList.toggle("picked", j === i));
+  const dl = rows => `<dl>${rows.filter(r => r).map(([k, v]) => `<dt>${tx(k)}</dt><dd>${v}</dd>`).join("")}</dl>`, e = v => esc(v == null || v === "" ? "—" : v);
+  const days = x.purchase_date ? Math.floor((Date.now() - new Date(x.purchase_date)) / 864e5) : null, buy = x.purchase_price, exp = sold ? s.sale_price : x.expected_sale_price;
+  const mg = buy != null && exp != null ? exp - buy : null, pct = mg != null && exp ? Math.round(mg / exp * 100) : null, blocked = !sold && !rep && sj(x.sajalni_status) === "non_autorise";
+  const acts = sold ? `<button class="pill" onclick="receipt(${i})">{{receipt}} Invoice</button><button class="pill g" onclick="closePanel();editSale(${i})">{{pencil}} Edit the sale</button><button class="pill g" onclick="closePanel();editSaj(${i})">{{shield}} Sajalni</button><button class="pill g danger" onclick="closePanel();cancelSale(${i})">{{undo}} Cancel the sale</button>`
+    : `${x.status && x.status !== "in_stock" ? "" : `<button class="pill" onclick="closePanel();go('sell','${esc(x.imei1 || x.serial_number || "")}')">{{banknote}} Sell</button>`}<button class="pill g" onclick="closePanel();editDev(${i})">{{pencil}} Edit</button><button class="pill g" onclick="closePanel();statusForm('${x.id}')">{{sliders}} Status</button><button class="pill g danger" title="${tx("Delete")}" aria-label="${tx("Delete")}" onclick="delDev(${i})">{{trash}}</button>`;
+  const html = `<div class="dr-h"><div><h2>${devLine(x)}</h2><div class="dr-sub">${[x.brand, CAT[x.category], rep ? tx("Repaired") : ""].filter(Boolean).map(esc).join(" · ")} ${rep ? "" : badge(x.sajalni_status || (x.category === "parallele" ? "a_verifier" : null))}</div></div><button class="ico dr-x" aria-label="${tx("Close")}" onclick="closePanel()">{{x}}</button></div>
+    <div class="dr-acts">${acts}</div>
+    ${blocked ? `<div class="dr-warn">{{shield}}<span>${tx("Not authorised on Sajalni: do not sell before a new check.")}</span><button class="lnk" onclick="closePanel();L.tasjil.f='non_autorise';L.tasjil.page=1;go('tasjil')">${tx("Check")}</button></div>` : ""}
+    ${dl([["IMEI 1", `<code>${e(x.imei1)}</code>`], ["IMEI 2", `<code>${e(x.imei2)}</code>`], ["Serial number", `<code>${e(x.serial_number)}</code>`], rep && ["Owner", e(x.owner_name)], x.color && ["Color", e(x.color)]])}
+    <h3>${tx("Purchase")}</h3>${dl([!rep && ["Supplier", `${e(x.supplier_name)}${x.supplier_phone ? ` · <a href="tel:${esc(String(x.supplier_phone).replace(/[^\d+]/g, ""))}">${esc(x.supplier_phone)}</a>` : ""}`], ["Purchase date", x.purchase_date ? `${dDay(x.purchase_date)}${days != null && !sold ? ` · ${days} ${tx("days in stock")}` : ""}` : "—"], ["Purchase price", fmt(buy)]])}
+    <h3>${tx(sold ? "Sale" : "Expected sale")}</h3>${dl([sold && ["Date", dShort(s.sale_date)], sold && ["Client", e(s.client_name)], ["Sale price", `<b>${fmt(exp)}</b>`], ["Margin", mg == null ? "—" : `<span class="${mg >= 0 ? "ok" : "bad"}">${mg >= 0 ? "+" : "−"} ${fmt(Math.abs(mg))}${pct != null ? ` (${pct} %)` : ""}</span>`], sold && (s.seller_name || s.seller) && ["Seller", e(s.seller_name || s.seller)]])}
+    ${x.notes ? `<h3>${tx("Notes")}</h3><p class="dr-notes">${esc(x.notes)}</p>` : ""}
+    <h3>${tx("History")}</h3><ul class="dr-hist" id="phist"><li class="mut">…</li></ul>`;
+  let d = $("panel"); if (!d) { d = document.createElement("aside"); d.id = "panel"; d.className = "drawer"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "false"); document.body.appendChild(d);
+    const sc = document.createElement("div"); sc.id = "pscrim"; sc.className = "pscrim"; sc.onclick = closePanel; document.body.appendChild(sc); }
+  d.setAttribute("aria-label", x.model || tx("Phone")); d.innerHTML = html; requestAnimationFrame(() => { d.classList.add("in"); $("pscrim").classList.add("in"); });
+  api(`/devices/${x.id}/history`).then(h => { const u = $("phist"); if (!u || !PANEL || PANEL.id !== x.id) return; u.innerHTML = (h || []).slice(0, 12).map(z => `<li><b>${dShort(z.at)}</b> ${esc(z.text)}</li>`).join("") || `<li class="mut">${tx("No history yet")}</li>`; }).catch(() => { const u = $("phist"); if (u) u.innerHTML = ""; }); }
+function closePanel() { const d = $("panel"), sc = $("pscrim"); PANEL = null; document.querySelectorAll("#tb tr.picked").forEach(t => t.classList.remove("picked")); if (d) d.remove(); if (sc) sc.remove(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && PANEL && !document.querySelector(".ov")) closePanel(); });
+// ---------- "Undo" instead of "Are you sure?": the change waits a few seconds, one click cancels it ----------
+const PEND = new Set();
+function undoable(label, run, restore) { const t = { done: false }; PEND.add(t); let w = $("undos"); if (!w) { w = document.createElement("div"); w.id = "undos"; w.className = "undos"; w.setAttribute("aria-live", "polite"); document.body.appendChild(w); }
+  const el = document.createElement("div"); el.className = "utoast"; el.innerHTML = `<span></span><button type="button">{{undo}} ${tx("Undo")}</button><i></i>`; el.querySelector("span").textContent = label; w.appendChild(el);
+  const end = () => { t.done = true; PEND.delete(t); clearTimeout(t.timer); el.remove(); };
+  t.fire = async () => { if (t.done) return; end(); try { await run(); } catch (e) { toast(e.message); if (restore) restore(); } };
+  el.querySelector("button").onclick = () => { if (t.done) return; end(); if (restore) restore(); toast(tx("Undone"), true); };
+  t.timer = setTimeout(t.fire, 6000); }
+addEventListener("pagehide", () => PEND.forEach(t => t.fire()));   // leaving the page: the waiting changes are sent now (keepalive)
+const trOf = s => { const b = document.querySelector(`[onclick*="${s}"]`); return b ? b.closest("tr, li, .pl-pay, .row") : null; };
+const hideTr = t => { if (t) t.hidden = true; return () => { if (t) t.hidden = false; }; };
+const emptyBox = (icon, title, sub, btn = "") => `<div class="empty">{{${icon}}}<b>${tx(title)}</b><small>${tx(sub)}</small>${btn}</div>`;
 // ---------- add / edit phone (with "Repaired phone" option) ----------
 function formHtml(d = {}) { const rep = !!d.is_repair, v = k => esc(d[k] ?? ""), opt = (a, sel) => a.map(x => `<option value="${x}" ${sel == x ? "selected" : ""}>${x} GB</option>`).join("");
   const fld = (k, ph, sc) => `<div class="row"><input id="${k}" placeholder="${ph}" value="${v(k)}" ${/imei/.test(k) ? 'inputmode="numeric"' : ""}>${sc ? `<button type="button" class="ico" onclick="scan('${k}')">{{camera}}</button>` : ""}</div>`;
@@ -417,14 +499,15 @@ function formHtml(d = {}) { const rep = !!d.is_repair, v = k => esc(d[k] ?? ""),
   <select class="full" id="category" onchange="catChange()"><option value="tunisien">Smartphone Tunisien</option><option value="parallele" ${d.category === "parallele" ? "selected" : ""}>Smartphone Parallèle</option></select>
   ${fld("imei1", "IMEI 1 (15 digits)", 1)}${fld("imei2", "IMEI 2 (optional)", 1)}<div class="full">${fld("serial_number", "Serial Number", 1)}</div>
   <div class="row"><select id="brand" aria-label="Brand" onchange="delete this.dataset.auto"><option value="">${tx("Brand")}…</option>${d.brand ? `<option value="${v("brand")}" selected>${v("brand")}</option>` : ""}</select><button type="button" class="ico" title="${tx("Manage brands")}" aria-label="${tx("Manage brands")}" onclick="closeModal(true);go('brands')">{{tag}}</button></div>
-  <div><input id="model" placeholder="Model" value="${v("model")}" oninput="brandGuess()"></div>
+  <div><input id="model" placeholder="Model" value="${v("model")}" oninput="brandGuess();${d.id ? "" : "modelHint()"}" autocomplete="off"></div>
+  <div class="full mhint" id="mhint" hidden></div>
   ${fld("supplier_name", "Supplier")}<div><input id="supplier_phone" inputmode="tel" maxlength="30" placeholder="Supplier phone" value="${v("supplier_phone")}"></div>
   <div class="row"><div><input id="color" list="colors" placeholder="Color (pick or type)" value="${v("color")}"><datalist id="colors">${COLORS.map(c => `<option value="${c}">`).join("")}</datalist></div><input type="color" title="Pick any color" onchange="$('color').value=this.value"></div>
   <div class="row eq"><select id="ram"><option value="">RAM</option>${opt([2, 3, 4, 6, 8, 12, 16], d.ram)}</select><select id="rom"><option value="">ROM</option>${opt([32, 64, 128, 256, 512], d.rom)}</select></div>
   <input id="purchase_price" type="number" step="0.001" placeholder="Purchase price TND" value="${v("purchase_price")}"><input id="expected_sale_price" type="number" step="0.001" placeholder="Expected sale TND" value="${v("expected_sale_price")}">
   <select class="full" id="sajalni_status" aria-label="Sajalni" ${d.id ? "" : 'data-new="1"'}><option value="">Sajalni: to check</option>${Object.entries(SAJ).map(([k, x]) => `<option value="${k}" ${(d.id ? sj(d.sajalni_status) : d.category === "parallele" ? "" : "autorise") === k ? "selected" : ""}>${x}</option>`).join("")}</select>
   <small class="full mut" id="sajh" hidden>{{lock}} <span>A Tunisian phone is always Autorisé</span></small>
-  <textarea class="full" id="notes" placeholder="Notes">${v("notes")}</textarea><button class="pill full">Save</button><div class="full" id="formerr"></div></form>`; }
+  <textarea class="full" id="notes" placeholder="Notes">${v("notes")}</textarea>${d.id ? `<button class="pill full">Save</button>` : `<div class="full fbtns"><button class="pill g" name="again" value="1">{{plus}} Save and add another</button><button class="pill">Save</button></div><small class="full mut" id="againh">${tx("« Save and add another » keeps the model, supplier and prices: only the IMEI of the next phone is left to scan.")}</small>`}<div class="full" id="formerr"></div></form>`; }
 function toggleRepair() { const r = $("is_repair").checked; $("ownw").style.display = r ? "block" : "none"; $("rh").style.display = r ? "block" : "none";
   for (const id of ["supplier_name", "supplier_phone", "sajalni_status"]) { const e = $(id); if (!e) continue; e.disabled = r; if (r) e.value = ""; } if (!r) catChange(); }
 // new phone: a Tunisian phone is always "Autorisé" (locked); only a Parallèle phone gets its Sajalni status chosen
@@ -432,8 +515,22 @@ function catChange() { const c = $("category"), s = $("sajalni_status"); if (!c 
   const tn = c.value === "tunisien"; s.disabled = tn; if (tn) s.value = "autorise"; else if (s.dataset.locked) s.value = ""; s.dataset.locked = tn ? "1" : "";
   s.title = tn ? tx("A Tunisian phone is always Autorisé") : ""; const h = $("sajh"); if (h) h.hidden = !tn; }
 function addPage() { $("v").innerHTML = `<div class="narrow-h"><h2>Add a phone</h2><small>Scan the barcode or type the IMEI, then fill in the details.</small></div><div class="card narrow">${formHtml()}</div>`; toggleRepair(); fillBrands(); }
+
+// a model already in the database: offer to fill the form like the last phone of that model (brand, RAM/ROM, colour, supplier, prices)
+let MHT, MH = null;
+function modelHint() { clearTimeout(MHT); MHT = setTimeout(modelHintRun, 350); }
+async function modelHintRun() { const m = $("model"), box = $("mhint"); if (!m || !box) return; const q = m.value.trim().replace(/\s+/g, " ");
+  if (q.length < 3 || !/^[\w .+\/-]{1,40}$/.test(q)) { box.hidden = true; return; }
+  try { const [all, inst] = await Promise.all([api("/devices?page_size=20&q=" + encodeURIComponent(q)), api("/devices?status=in_stock&page_size=100&q=" + encodeURIComponent(q))]); if (m.value.trim().replace(/\s+/g, " ") !== q) return;
+    const same = x => (x.model || "").trim().replace(/\s+/g, " ").toLowerCase() === q.toLowerCase(), last = all.items.find(same), n = inst.items.filter(same).length;
+    if (!last) { box.hidden = true; MH = null; return; } MH = last;
+    box.innerHTML = `{{sparkle}}<div><b>${tx("Already known")} : ${n} ${esc(last.model)} ${tx("in stock")}</b><small>${tx("Last one added")} ${dDay(last.purchase_date || last.created_at)} : ${[last.brand, specs(last), last.color, last.supplier_name && `${tx("supplier")} ${last.supplier_name}`, last.purchase_price != null && `${tx("buy")} ${money3(last.purchase_price)}`, last.expected_sale_price != null && `${tx("sale")} ${money3(last.expected_sale_price)}`].filter(Boolean).map(esc).join(" · ")}</small></div><button type="button" class="pill sm" onclick="modelFill()">${tx("Use these details")}</button><button type="button" class="pill g sm" onclick="$('mhint').hidden=true">${tx("Ignore")}</button>`;
+    box.hidden = false; } catch { box.hidden = true; } }
+function modelFill() { const x = MH; if (!x) return; const set = (id, v) => { const e = $(id); if (!e || v == null || v === "" || e.disabled) return; if (e.tagName === "SELECT" && ![...e.options].some(o => o.value == v)) e.add(new Option(v, v)); e.value = v; e.classList.add("auto"); e.addEventListener("input", () => e.classList.remove("auto"), { once: true }); };
+  set("brand", x.brand); if ($("brand")) delete $("brand").dataset.auto; set("ram", x.ram); set("rom", x.rom); set("color", x.color); set("supplier_name", x.supplier_name); set("supplier_phone", x.supplier_phone);
+  set("purchase_price", x.purchase_price); set("expected_sale_price", x.expected_sale_price); $("mhint").hidden = true; const i = $("imei1"); if (i) i.focus(); toast(tx("Filled in like the last one: check and scan the IMEI"), true); }
 // brands offered in the phone form (Marques page); the brand is guessed from the model until one is chosen
-let BRANDS = null;
+let BRANDS = null, ADDED = 0;
 async function fillBrands() { const sel = $("brand"); if (!sel) return; const cur = sel.value; try { const r = await api("/brands"); BRANDS = Array.isArray(r) ? r : []; } catch { BRANDS = Array.isArray(BRANDS) ? BRANDS : []; }
   const has = (BRANDS || []).some(b => b.name.toLowerCase() === cur.toLowerCase());
   sel.innerHTML = `<option value="">${tx("Brand")}…</option>` + (BRANDS || []).map(b => `<option value="${esc(b.name)}" ${b.name.toLowerCase() === cur.toLowerCase() ? "selected" : ""}>${esc(b.name)}</option>`).join("")
@@ -444,16 +541,18 @@ function brandGuess() { const sel = $("brand"), m = $("model"); if (!sel || !m |
   const opts = sel.options ? [...sel.options].map(o => o.value) : [], first = (m.value.trim().split(/\s+/)[0] || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const b = BRAND_ALIASES[first] || opts.find(v => v && v.toLowerCase() === first) || ""; sel.value = opts.includes(b) ? b : ""; }
 async function saveForm(e, id) { e.preventDefault(); const g = k => $(k).value, n = k => g(k) === "" ? null : +g(k), rep = $("is_repair").checked,
-  btn = e.target && e.target.querySelector ? e.target.querySelector("button:not([type=button])") : null, err = $("formerr");
+  btn = e.submitter || (e.target && e.target.querySelector ? e.target.querySelector("button:not([type=button])") : null), err = $("formerr");
   const body = { is_repair: rep, owner_name: rep ? g("owner_name") : "", category: g("category"), imei1: g("imei1"), imei2: g("imei2"), serial_number: g("serial_number"), model: g("model"), color: g("color"),
     ram: n("ram"), rom: n("rom"), purchase_price: n("purchase_price"), expected_sale_price: n("expected_sale_price"), notes: g("notes"), supplier_name: rep ? null : g("supplier_name"), sajalni_status: rep ? null : (g("sajalni_status") || null),
     brand: g("brand") || null, supplier_phone: rep ? null : (g("supplier_phone") || null) };
-  if (btn) { btn.disabled = true; btn.textContent = "Saving…"; } if (err) err.innerHTML = "";
+  const lbl = btn ? btn.innerHTML : ""; if (btn) { btn.disabled = true; btn.textContent = tx("Saving…"); } if (err) err.innerHTML = "";
   try { const r = await api(id ? "/devices/" + id : "/devices", { method: id ? "PATCH" : "POST", body: JSON.stringify(body) });
     const bad = id && r && r.id ? ["category", "imei1", "imei2", "serial_number", "model", "color", "ram", "rom", "purchase_price", "expected_sale_price", "notes"].concat(rep ? [] : ["supplier_name", "sajalni_status"]).filter(k => !sameVal(body[k], r[k])) : [];
     if (bad.length) throw new Error("The server answered OK but did not store: " + bad.join(", ") + ". Run the database migrations (see the red banner) and reload.");
-    toast("Saved", true); closeModal(); if (id) load("stock"); else { Object.assign(L.stock, { cat: rep ? "repaired" : "", brand: "" }); go("stock"); } }
-  catch (er) { if (btn) { btn.disabled = false; btn.textContent = "Save"; } if (err) err.innerHTML = `<div class="msg">${esc(er.message)}</div>`; toast(er.message); } }  // the reason stays visible inside the form
+    if (!id && e.submitter && e.submitter.name === "again") { ADDED = (ADDED || 0) + 1; toast(`${tx("Saved")} · ${ADDED} ${tx(ADDED > 1 ? "phones added" : "phone added")}`, true);
+      for (const k of ["imei1", "imei2", "serial_number"]) { const f = $(k); if (f) f.value = ""; } if (btn) { btn.disabled = false; btn.innerHTML = lbl; } const f = $("imei1"); if (f) f.focus(); return; }
+    ADDED = 0; toast("Saved", true); closeModal(); if (id) load("stock"); else { Object.assign(L.stock, { cat: rep ? "repaired" : "", brand: "" }); go("stock"); } }
+  catch (er) { if (btn) { btn.disabled = false; btn.innerHTML = lbl; } if (err) err.innerHTML = `<div class="msg">${esc(er.message)}</div>`; toast(er.message); } }  // the reason stays visible inside the form
 
 // ---------- sell + receipt ----------
 let cur = null;
@@ -496,7 +595,7 @@ function printDoc(title, body, wait = 700) { const w = window.open("", "_blank")
   w.document.close(); w.focus(); setTimeout(() => w.print(), wait); }
 const addM = (d, m) => { const x = new Date(d); x.setMonth(x.getMonth() + m); return x; }, wdate = d => d.toLocaleDateString("fr-FR", { timeZone: "Africa/Tunis" });
 const qrImg = t => { if (typeof qrcode === "undefined") return ""; const q = qrcode(0, "M"); q.addData(t); q.make(); return q.createDataURL(4); };
-function warranty(s) { const sd = new Date(s.sale_date), end = addM(sd, 12), bat = addM(sd, 3), now = new Date(); return { end, bat, phoneOk: end > now, batOk: bat > now, dPhone: Math.ceil((end - now) / 864e5), dBat: Math.ceil((bat - now) / 864e5) }; }
+function warranty(s) { const sd = new Date(s.sale_date), end = addM(sd, +DEF.warranty_phone || 0), bat = addM(sd, +DEF.warranty_battery || 0), now = new Date(); return { end, bat, phoneOk: end > now, batOk: bat > now, dPhone: Math.ceil((end - now) / 864e5), dBat: Math.ceil((bat - now) / 864e5) }; }
 // ---------- tiny PDF writer: standard Helvetica (not embedded), lines and boxes, deflate-compressed: a document weighs a few KB ----------
 const HW = [[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]];   // Helvetica / Helvetica-Bold widths (1/1000 em), Windows-1252 codes 32..255
 const W1252 = { "€": 128, "‚": 130, "„": 132, "…": 133, "‰": 137, "Š": 138, "‹": 139, "Œ": 140, "Ž": 142, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "™": 153, "š": 154, "›": 155, "œ": 156, "ž": 158, "Ÿ": 159 };
@@ -555,8 +654,8 @@ class Pdf {
     const out = new Uint8Array(len); let p = 0; for (const c of chunks) { out.set(c, p); p += c.length; } return out; }
 }
 // ---------- facture / devis layouts (A4, millimetres from the top-left corner) ----------
-const SHOP = { name: "Nidhal Services Informatiques", line: "Vente Téléphones et Accessoires", tel: "98 151 001 / 29 750 253", mf: "1520349/E" };   // printed on every document
-const TVA = 19, TIMBRE = 1000;   // default VAT % (prices are TTC: VAT included) and timbre fiscal in millimes
+const SHOP = { address: "", name: "Nidhal Services Informatiques", line: "Vente Téléphones et Accessoires", tel: "98 151 001 / 29 750 253", mf: "1520349/E" };   // printed on every document
+let TVA = +DEF.tva || 19; const TIMBRE = 1000; try { Object.assign(SHOP, JSON.parse(localStorage.getItem("shop") || "{}")); } catch {}   // default VAT % (prices are TTC: VAT included) and timbre fiscal in millimes
 // VAT rates offered on a document, each with its comment (printed in brackets); "custom" = any rate typed by hand
 const TVA_OPTS = [[19, "taux normal"], [13, "taux intermédiaire"], [7, "taux réduit"], [0, "exonéré"]];
 const rateOf = d => d.tva_rate == null || d.tva_rate === "" ? TVA : +d.tva_rate;
@@ -723,9 +822,8 @@ function docReady(d, blob) { window.DOCX = d; window.DOCB = blob;
 const docCopy = i => { const d = ROWS.billing[i]; docForm({ ...d, doc_date: null, sale_id: null, manual_no: null }); };
 const docConvert = i => { const d = ROWS.billing[i]; docForm({ ...d, kind: "facture", regime: "normale", manual_no: null, notes: undefined, doc_date: null, sale_id: null, title: `Invoice from quote ${docNo(d)}` }); };
 async function docDel(i) { const d = ROWS.billing[i], q = d.kind === "devis";
-  if (!await ask(q ? `${tx("Quote")} ${docNo(d)} · ${d.client_name} ${tx("will be deleted.")}` : `${tx("Invoice")} ${docNo(d)} · ${d.client_name} · ${fmtM(mil(d.total_ttc))} TND ${tx("will be deleted. The next invoice will take its number, so no number is missing.")}`,
-    { title: q ? "Delete this quote?" : "Delete this invoice?", ok: "Delete", danger: true })) return;
-  try { await api("/documents/" + d.id, { method: "DELETE" }); toast(q ? "Quote deleted" : `${tx("Invoice")} ${docNo(d)} ${tx("deleted")}`, true); billLoad(); } catch (e) { toast(e.message); } }
+  undoable(q ? `${tx("Quote")} ${docNo(d)} ${tx("removed")}` : `${tx("Invoice")} ${docNo(d)} ${tx("deleted")} · ${tx("its number will be used again")}`,
+    async () => { await api("/documents/" + d.id, { method: "DELETE", keepalive: true }); if (page === "billing") billLoad(); }, hideTr(trOf(`docDel(${i})`))); }
 // invoice of a sold phone: open it if it exists, otherwise the invoice form already filled with the phone
 async function receipt(i) { const d = ROWS.sold[i], s = d.sale || {}, w = warranty(s);
   try { const ex = await api(`/documents/by-sale/${s.id}`).catch(() => null);
@@ -743,7 +841,7 @@ const plusMonths = (iso, m) => { const d = new Date(iso + "T12:00:00"); d.setMon
 const nTND = v => fmtM(mil(v));
 const waNum = p => { const d = String(p || "").replace(/\D/g, ""); return d.length === 8 ? "216" + d : d; };   // Tunisian number: 8 digits -> +216
 const wa = (phone, text) => window.open(`https://wa.me/${waNum(phone)}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
-function emptyRow(cols, icon, title, sub) { return `<tr><td colspan="${cols}"><div class="empty">{{${icon}}}<b>${title}</b><small>${sub}</small></div></td></tr>`; }
+function emptyRow(cols, icon, title, sub, btn = "") { return `<tr><td colspan="${cols}">${emptyBox(icon, title, sub, btn)}</td></tr>`; }
 
 // ---------- customer autocomplete (Sell page, invoice form, instalment form) ----------
 const CUST = {};   // input id -> {list, picked}
@@ -796,8 +894,8 @@ function brRename(i) { const b = BRANDS[i]; window.BRX = b; modal(`<h3>{{pencil}
   setTimeout(() => { const x = $("br_ren"); if (x) { x.focus(); x.select(); } }, 50); }
 async function brRenameGo(e) { e.preventDefault(); const name = $("br_ren").value.trim();
   try { await api("/brands/" + BRX.id, { method: "PATCH", body: JSON.stringify({ name }) }); closeModal(); toast("Saved", true); brLoad(); } catch (er) { $("br_rerr").innerHTML = `<div class="msg">${esc(tx(er.message))}</div>`; } }
-async function brDel(i) { const b = BRANDS[i]; if (!await ask(`${tx("Brand")} ${b.name}`, { title: "Delete this brand?", ok: "Delete", danger: true })) return;
-  try { await api("/brands/" + b.id, { method: "DELETE" }); toast("Deleted", true); brLoad(); } catch (e) { toast(e.message); } }
+async function brDel(i) { const b = BRANDS[i];
+  undoable(`${tx("Brand")} ${b.name} ${tx("deleted")}`, async () => { await api("/brands/" + b.id, { method: "DELETE", keepalive: true }); if (page === "brands") brLoad(); }, hideTr(trOf(`brDel(${i})`))); }
 
 // ---------- Clients ----------
 const CU = { page: 1, q: "" };
@@ -807,7 +905,7 @@ async function cuLoad() { const size = psize("customers"), p = new URLSearchPara
   try { const r = await api("/customers?" + p); ROWS.customers = r.items;
     $("tb").innerHTML = r.items.map((c, i) => `<tr><td><b>${esc(c.name)}</b>${c.notes ? `<br><small>${esc(c.notes.slice(0, 60))}</small>` : ""}</td><td>${esc(c.phone || "—")}</td><td><small>${esc((c.address || "—").split("\n")[0])}</small></td><td><small>${esc(c.mf || "—")}</small></td>
       <td><div class="acts"><button class="pill w" onclick="custView(${i})">{{eye}} History</button><button class="ico" title="Edit" aria-label="Edit" onclick="custForm(${i})">{{pencil}}</button>${c.phone ? `<button class="ico" title="WhatsApp" aria-label="WhatsApp" onclick="wa('${esc(c.phone)}','')">{{message}}</button>` : ""}<button class="ico danger" title="Delete" aria-label="Delete" onclick="custDel(${i})">{{trash}}</button></div></td></tr>`).join("")
-      || emptyRow(5, "users", CU.q ? "No customer matches" : "No customer yet", CU.q ? "Change or clear the search." : "Customers are added here, or automatically when you make an invoice.");
+      || emptyRow(5, "users", CU.q ? "No customer matches" : "No customer yet", CU.q ? "Change or clear the search." : "Customers are added here, or automatically when you make an invoice.", CU.q ? "" : `<button class="pill" onclick="custForm()">{{plus}} ${tx("New customer")}</button>`);
     $("pg").innerHTML = pager("customers", CU, r.total, cuLoad); } catch (e) { toast(e.message); } }
 function custForm(i) { const c = i == null ? {} : ROWS.customers[i], v = k => esc(c[k] || "");
   modal(`<h3>${c.id ? "Edit customer" : "New customer"}</h3><form class="docf" onsubmit="custSave(event,'${c.id || ""}')"><div class="grid2"><label class="full"><span>Name *</span><input id="cu_name" maxlength="200" value="${v("name")}"></label>
@@ -817,8 +915,8 @@ function custForm(i) { const c = i == null ? {} : ROWS.customers[i], v = k => es
 async function custSave(ev, id) { ev.preventDefault(); if (!$("cu_name").value.trim()) return $("cu_err").textContent = tx("Enter the client name.");
   const body = { name: $("cu_name").value, phone: $("cu_phone").value, mf: $("cu_mf").value, address: $("cu_addr").value, notes: $("cu_notes").value };
   try { await api("/customers" + (id ? "/" + id : ""), { method: id ? "PATCH" : "POST", body: JSON.stringify(body) }); closeModal(); toast("Saved", true); cuLoad(); } catch (e) { $("cu_err").textContent = e.message; } }
-async function custDel(i) { const c = ROWS.customers[i]; if (!await ask(`"${c.name}" will be removed from the customer file (sales and invoices stay).`, { title: "Delete this customer?", ok: "Delete", danger: true })) return;
-  try { await api("/customers/" + c.id, { method: "DELETE" }); cuLoad(); } catch (e) { toast(e.message); } }
+async function custDel(i) { const c = ROWS.customers[i];
+  undoable(`${c.name} ${tx("removed from the customer file")}`, async () => { await api("/customers/" + c.id, { method: "DELETE", keepalive: true }); if (page === "customers") cuLoad(); }, hideTr(trOf(`custDel(${i})`))); }
 async function custView(i) { const c = ROWS.customers[i]; try { const h = await api(`/customers/${c.id}/history`); window.CDOCS = h.documents;
     const sec = (t, n, body) => `<h4 class="df-h">${t} <small>${n}</small></h4>${body || '<p class="mut">—</p>'}`;
     const tbl = rows => rows.length ? `<table class="tbl flat mini">${rows.join("")}</table>` : "";
@@ -853,8 +951,8 @@ async function supView(i) { const s = ROWS.suppliers[i]; try { const d = await a
     <button class="pill g" onclick="supPay(${i})">{{plus}} Record a payment</button>
     <h4 class="df-h">Phones <small>${d.phones.length}</small></h4><table class="tbl flat mini">${d.phones.map(p => `<tr><td><b>${esc(p.model || "—")}</b><br><small>${esc(p.imei1 || p.serial_number || "")}</small></td><td><small>${dshort(p.purchase_date)}</small></td><td style="text-align:right">${fmt(p.purchase_price)}<br><small>${p.sale ? "Sold " + fmt(p.sale.sale_price) : p.status === "in_stock" ? "In stock" : esc(p.status)}</small></td></tr>`).join("")}</table>`);
     const b = document.querySelector("#modal .box"); if (b) b.classList.add("wide"); } catch (e) { toast(e.message); } }
-async function supPayDel(k, i) { const p = SPAY[k]; if (!await ask(`Payment of ${nTND(p.amount)} TND (${dFR(p.paid_at)}) will be deleted.`, { title: "Delete this payment?", ok: "Delete", danger: true })) return;
-  try { await api("/suppliers/payments/" + p.id, { method: "DELETE" }); await suppliersPage(); const j = ROWS.suppliers.findIndex(x => x.name === ROWS.suppliers[i]?.name); supView(j < 0 ? i : j); } catch (e) { toast(e.message); } }
+async function supPayDel(k, i) { const p = SPAY[k];
+  undoable(`${tx("Payment of")} ${nTND(p.amount)} TND ${tx("removed")}`, async () => { await api("/suppliers/payments/" + p.id, { method: "DELETE", keepalive: true }); await suppliersPage(); const j = ROWS.suppliers.findIndex(x => x.name === ROWS.suppliers[i]?.name); supView(j < 0 ? i : j); }, hideTr(trOf(`supPayDel(${k},`))); }
 
 // ---------- Facilités (instalments) ----------
 const IN = { f: "all", page: 1, q: "" };
@@ -873,7 +971,7 @@ async function inLoad() { const size = psize("instalments"), p = new URLSearchPa
       <td><b>${nTND(x.paid)}</b> <small>/ ${nTND(x.total)}</small><div class="prog"><i style="width:${pct}%"></i></div><small>Remaining ${nTND(x.remaining)} TND</small></td>
       <td>${x.status === "closed" ? '<span class="b b-autorise">Paid</span>' : nd ? `<b class="${x.status === "late" ? "owe" : ""}">${dFR(nd.due)}</b><br><small>${nTND(nd.amount)} TND${x.status === "late" ? ` · ${x.days_late} days late` : ""}</small>` : "—"}</td>
       <td><div class="acts">${x.status !== "closed" ? `<button class="pill w" onclick="payForm(${i})">{{wallet}} Payment</button>` : ""}<button class="ico" title="Details" aria-label="Details" onclick="planView('${x.id}')">{{eye}}</button>${x.client_phone && x.status !== "closed" ? `<button class="ico" title="WhatsApp reminder" aria-label="WhatsApp reminder" onclick="planRemind(${i})">{{message}}</button>` : ""}<button class="ico danger" title="Delete" aria-label="Delete" onclick="planDel(${i})">{{trash}}</button></div></td></tr>`; }).join("")
-      || emptyRow(5, "calendar", IN.q ? "Nothing matches" : "No instalment plan here", IN.q ? "Change or clear the search." : "Sell on instalments from the Sell page, or create a plan with the button above.");
+      || emptyRow(5, "calendar", IN.q ? "Nothing matches" : "No instalment plan here", IN.q ? "Change or clear the search." : "Sell on instalments from the Sell page, or create a plan with the button above.", IN.q ? "" : `<button class="pill g" onclick="go('sell')">{{banknote}} ${tx("Sell on instalments")}</button>`);
     $("pg").innerHTML = pager("instalments", IN, r.total, inLoad); } catch (e) { toast(e.message); } }
 function planForm(pre = {}) { modal(`<h3>{{calendar}} New instalment plan</h3><form class="docf" onsubmit="planSave(event)"><div class="grid2"><label class="full"><span>Client name *</span><input id="pl_name" maxlength="200" value="${esc(pre.client_name || "")}"></label>
   <label><span>Client phone</span><input id="pl_phone" inputmode="tel" maxlength="60" value="${esc(pre.client_phone || "")}"></label><label><span>Product *</span><input id="pl_desc" maxlength="400" value="${esc(pre.description || "")}"></label>
@@ -898,12 +996,12 @@ async function planView(id) { try { const p = await api("/instalments/" + id); w
     <div class="df-tot sup-tot"><span>Total</span><b>${nTND(p.total)} TND</b><span>Deposit</span><b>${nTND(p.deposit)} TND</b><span>Paid</span><b>${nTND(p.paid)} TND</b><span class="t">Remaining</span><b class="t">${nTND(p.remaining)} TND</b></div>
     <h4 class="df-h">Schedule</h4><table class="tbl flat mini">${p.schedule.map(r => { left -= r.amount; const ok = left >= -0.0005, late = !ok && r.due < today(); return `<tr><td>${dFR(r.due)}</td><td style="text-align:right">${nTND(r.amount)} TND</td><td style="text-align:right">${ok ? '<span class="b b-autorise">Paid</span>' : late ? '<span class="b b-non_autorise">Late</span>' : '<span class="b b-a_verifier">To pay</span>'}</td></tr>`; }).join("")}</table>
     <h4 class="df-h">Payments <small>${p.payments.length}</small></h4>${p.payments.length ? `<table class="tbl flat mini">${p.payments.map((x, k) => `<tr><td>${dshort(x.paid_at)}</td><td><small>${esc(x.note || "")}</small></td><td style="text-align:right"><b>${nTND(x.amount)} TND</b></td><td style="text-align:right"><button class="ico danger" title="Delete" aria-label="Delete" onclick="payDel(${k},'${p.id}')">{{trash}}</button></td></tr>`).join("")}</table>` : '<p class="mut">—</p>'}`); } catch (e) { toast(e.message); } }
-async function payDel(k, pid) { const x = PPAY[k]; if (!await ask(`Payment of ${nTND(x.amount)} TND will be deleted.`, { title: "Delete this payment?", ok: "Delete", danger: true })) return;
-  try { await api("/instalments/payments/" + x.id, { method: "DELETE" }); planView(pid); if (page === "instalments") inLoad(); } catch (e) { toast(e.message); } }
+async function payDel(k, pid) { const x = PPAY[k];
+  undoable(`${tx("Payment of")} ${nTND(x.amount)} TND ${tx("removed")}`, async () => { await api("/instalments/payments/" + x.id, { method: "DELETE", keepalive: true }); planView(pid); if (page === "instalments") inLoad(); }, hideTr(trOf(`payDel(${k},`))); }
 function planRemind(i) { const x = ROWS.instalments[i], nd = x.next_due || {};
   wa(x.client_phone, `Bonjour ${x.client_name}, ${SHOP.name} vous rappelle l'échéance de votre facilité (${x.description}) : ${nTND(x.status === "late" ? x.late_amount : nd.amount)} TND${nd.due ? " prévue le " + dFR(nd.due) : ""}. Reste à payer : ${nTND(x.remaining)} TND. Merci.`); }
-async function planDel(i) { const x = ROWS.instalments[i]; if (!await ask(`The instalment plan of ${x.client_name} (${x.description}) and its payments will be deleted.`, { title: "Delete this plan?", ok: "Delete", danger: true })) return;
-  try { await api("/instalments/" + x.id, { method: "DELETE" }); inLoad(); } catch (e) { toast(e.message); } }
+async function planDel(i) { const x = ROWS.instalments[i];
+  undoable(`${tx("Instalment plan of")} ${x.client_name} ${tx("deleted")}`, async () => { await api("/instalments/" + x.id, { method: "DELETE", keepalive: true }); if (page === "instalments") inLoad(); }, hideTr(trOf(`planDel(${i})`))); }
 
 // ---------- Caisse (cash register) ----------
 const CP = [["7d", "Last 7 days"], ["month", "This month"], ["year", "This year"], ["custom", "Custom dates"]];
@@ -1134,7 +1232,7 @@ async function loadRepairs() { const size = psize("repairs"), p = new URLSearchP
       <td><b class="pr">${fmt(x.price)}</b></td><td><small>In: ${dshort(x.received_at)}<br>Out: ${dshort(x.delivered_at)}</small></td><td><span class="b rb-${x.status}">${RS[x.status] || x.status}</span></td>
       <td><div class="acts">${RNEXT[x.status] ? `<button class="pill w" title="Next step" onclick="repairNext('${x.id}','${RNEXT[x.status]}')">{{arrow_right}} ${RS[RNEXT[x.status]]}</button>` : ""}<button class="ico" title="Edit" onclick="repairForm(${i})">{{pencil}}</button>
       <button class="ico" title="Receipt" onclick="repairReceipt(${i})">{{receipt}}</button><button class="ico" title="WhatsApp" onclick="repairWa(${i})">{{message}}</button><button class="ico danger" title="Delete" onclick="repairDel('${x.id}')">{{trash}}</button></div></td></tr>`).join("")
-      || '<tr><td colspan="7"><div class="empty">{{wrench}}<b>No repairs here</b><small>Add the first repair with the button above.</small></div></td></tr>';
+      || emptyRow(7, "wrench", RP.q ? "No repair matches" : "No repair here", RP.q ? "Change or clear the search." : "When a client leaves a phone, create a ticket: you follow the fault, the price and the day it is ready, and the client gets a receipt.", RP.q ? "" : `<button class="pill" onclick="repairForm()">{{plus}} ${tx("New repair")}</button>`);
     $("rpg").innerHTML = pager("repairs", RP, r.total, loadRepairs);
   } catch (e) { toast(e.message); } }
 function repairForm(i) { const x = i === undefined ? { status: "received" } : ROWS.repairs[i], today = new Date().toISOString().slice(0, 10), d = s => s ? String(s).slice(0, 10) : "";
@@ -1150,7 +1248,7 @@ async function saveRepair(e, id) { e.preventDefault(); const g = k => $(k).value
   const body = { owner_name: g("r_owner"), owner_phone: g("r_phone"), model: g("r_model"), color: g("r_color"), imei1: g("r_imei"), issue: g("r_issue"), price: g("r_price") === "" ? null : +g("r_price"), status: g("r_status"), notes: g("r_notes"), received_date: g("r_in"), delivered_date: g("r_out") };
   try { await api(id ? "/repairs/" + id : "/repairs", { method: id ? "PATCH" : "POST", body: JSON.stringify(body) }); closeModal(); toast("Saved", true); loadRepairs(); } catch (er) { toast(er.message); } }
 async function repairNext(id, st) { try { await api(`/repairs/${id}/status`, { method: "PATCH", body: JSON.stringify({ status: st }) }); loadRepairs(); } catch (e) { toast(e.message); } }
-async function repairDel(id) { if (!await ask("This repair ticket will be deleted.", { title: "Delete this repair?", ok: "Delete", danger: true })) return; try { await api("/repairs/" + id, { method: "DELETE" }); loadRepairs(); } catch (e) { toast(e.message); } }
+async function repairDel(id) { undoable(tx("Repair ticket deleted"), async () => { await api("/repairs/" + id, { method: "DELETE", keepalive: true }); if (page === "repairs") loadRepairs(); }, hideTr(trOf(`repairDel('${id}')`))); }
 function repairReceipt(i) { const x = ROWS.repairs[i], r = (k, v) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
   printDoc("Repair receipt", `${NSI()}<h2 style="text-align:center;margin:0 0 4px">Repair receipt</h2><p style="text-align:center">Received: ${dshort(x.received_at)}${x.delivered_at ? " · Given to client: " + dshort(x.delivered_at) : ""}</p>
   <table>${r("Owner", x.owner_name)}${r("Phone number", x.owner_phone)}${r("Model", x.model)}${r("Color", x.color)}${r("IMEI", x.imei1)}${r("Repair", x.issue)}${r("Status", RS[x.status])}${r("Repair price", fmt(x.price))}${r("Notes", x.notes)}</table>
@@ -1169,12 +1267,50 @@ async function findWarranty() { try { const d = await api("/warranty/" + encodeU
 } catch (e) { $("wr").innerHTML = ""; toast(e.message); } }
 
 // ---------- notification bell ----------
-function updateBell() { const a = window.BELL, b = $("bellN"); if (!a || !b) return; const n = ["blocked", "to_check", "slow", "warranty"].reduce((t, k) => t + (a[k] || []).length, 0); b.textContent = n; b.style.display = n ? "grid" : "none"; }
-async function loadBell() { try { window.BELL = await api("/alerts?days=30"); window.bellAt = Date.now(); updateBell(); } catch {} }
-function bellOpen() { const a = window.BELL || {};
-  modal(`<h3>Notifications</h3>${[["ban", "Not authorised phones in stock", a.blocked, "tasjil", "non_autorise"], ["search", "Parallel phones to check on Sajalni", a.to_check, "tasjil", "a_verifier"], ["clock", "Slow movers (30+ days)", a.slow, "tools"], ["award", "Warranties ending within 30 days", a.warranty, "warranty"]]
-    .map(([n, t, arr, pg, f]) => `<button class="notif ${(arr || []).length ? "hot" : ""}" onclick="closeModal();${f ? `L.tasjil.f='${f}';L.tasjil.page=1;` : ""}go('${pg}')"><i class="n-ic">{{${n}}}</i><span>${t}</span><b>${(arr || []).length}</b></button>`).join("")}<button class="pill g" onclick="closeModal()">Close</button>`); }
+function updateBell() { const t = window.TODO, b = $("bellN"); if (!t || !b) return; const n = t.todo.length; b.textContent = n; b.style.display = n ? "grid" : "none"; }
+async function loadBell() { try { window.TODO = await todoData(); window.bellAt = Date.now(); updateBell(); } catch {} }
+// bell: the same "To do" list as the dashboard, under the bell
+async function bellOpen(b) { b = b || document.querySelector(".bell"); if (closeMenu() && MB === b) { MB = null; return; } MB = b; if (!window.TODO) await loadBell(); const t = window.TODO || { todo: [], done: [] };
+  const r = b.getBoundingClientRect(), m = document.createElement("div"), mw = Math.min(380, innerWidth - 24); m.className = "menu bellpop"; m.id = "menu"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", tx("To do"));
+  m.innerHTML = `<div class="bp-h"><b>${tx("To do")}</b>${t.todo.length ? `<small>${t.todo.length}</small>` : ""}</div>${t.todo.length ? `<ul class="tasks">${t.todo.map(todoRow).join("")}</ul>` : `<p class="bp-ok">{{check_circle}} ${tx("All clear")}</p>`}<p class="bp-f">${tx("The same list as « To do » on the dashboard.")}</p>`;
+  document.body.appendChild(m); m.style.width = mw + "px"; m.style.left = Math.max(12, Math.min(innerWidth - mw - 12, r.right - mw)) + "px"; m.style.top = (r.bottom + 8) + "px"; }
 
+
+// ---------- Administration: menu pages, shop details on the invoices, default values, appearance ----------
+const LOCKED = ["dash", "stock", "add", "sell", "sold", "admin"];
+let ADM = null;
+async function adminPage() { $("v").innerHTML = `<div class="card sk h2"></div>`; let r; try { r = await api("/system/settings"); } catch (e) { r = { features: FEAT, shop: SHOP, defaults: DEF, saved: false }; }
+  if (page !== "admin") return; ADM = { features: { ...r.features }, shop: { ...SHOP, ...r.shop }, defaults: { ...DEF, ...r.defaults }, dirty: new Set() };
+  const secs = [...new Set(NAV.filter(n => !n[4]).map(n => n[3]))];
+  const swRow = ([k, e, l]) => { const lock = LOCKED.includes(k), on = lock || ADM.features[k] !== false;
+    return `<div class="srow"><span>${e}<span>${l}</span>${lock ? ` <small>{{lock}} ${tx("always visible")}</small>` : ""}</span><button type="button" class="swb ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="${tx(l)}" ${lock ? "disabled" : ""} onclick="admFeat('${k}',this)"><i></i></button></div>`; };
+  const fld = (grp, k, label, o = {}) => `<label class="afl ${o.wide ? "wide" : ""}"><span>${label}</span>${o.opts ? `<select onchange="admSet('${grp}','${k}',this.value)">${o.opts.map(([v, t]) => `<option value="${v}" ${String(ADM[grp][k]) === String(v) ? "selected" : ""}>${t}</option>`).join("")}</select>`
+    : `<input value="${esc(ADM[grp][k] ?? "")}" ${o.num ? 'type="number" min="0" max="60"' : ""} maxlength="${o.max || 80}" oninput="admSet('${grp}','${k}',this.value)">`}${o.hint ? `<small>${o.hint}</small>` : ""}</label>`;
+  const months = n => [...Array(n + 1)].map((_, i) => [i, i ? `${i} ${tx("months")}` : tx("No warranty")]);
+  $("v").innerHTML = `${r.saved ? "" : `<div class="alert">${tx("Run database migration 012 first (settings)")}</div>`}<div class="adm">
+    <nav class="admnav" aria-label="Administration">${[["a_secs", "Menu pages"], ["a_shop", "Shop and invoices"], ["a_def", "Default values"], ["a_look", "Appearance"]].map(([id, l], i) => `<a href="#${id}" class="${i ? "" : "on"}" onclick="event.preventDefault();admGo('${id}',this)">${l}</a>`).join("")}</nav>
+    <div class="admc">
+      <section class="card" id="a_secs"><div class="card-h"><h3>Menu pages <small>A hidden page leaves the menu on every device; its data stays.</small></h3></div>
+        <div class="secs">${secs.map(sc => `<div class="sec"><h4>${sc}</h4>${NAV.filter(n => !n[4] && n[3] === sc).map(swRow).join("")}</div>`).join("")}</div></section>
+      <section class="card" id="a_shop"><div class="card-h"><h3>Shop and invoices <small>Printed at the top of every invoice, quote and receipt.</small></h3></div>
+        <div class="agrid">${fld("shop", "name", tx("Shop name"), { wide: 1 })}${fld("shop", "line", tx("Activity"), { wide: 1, max: 120 })}${fld("shop", "tel", tx("Phone"), { max: 60 })}${fld("shop", "mf", tx("Tax number (MF)"), { max: 40 })}${fld("shop", "address", tx("Address"), { wide: 1, max: 160, hint: tx("Optional") })}</div></section>
+      <section class="card" id="a_def"><div class="card-h"><h3>Default values</h3></div>
+        <div class="agrid">${fld("defaults", "tva", tx("Default VAT"), { opts: TVA_OPTS.map(([v, c]) => [v, `${v} % (${c})`]) })}${fld("defaults", "warranty_phone", tx("Phone warranty"), { opts: months(24) })}${fld("defaults", "warranty_battery", tx("Battery warranty"), { opts: months(12) })}${fld("defaults", "page_size", tx("Lines per page"), { opts: SIZES.map(n => [n, n]) })}</div></section>
+      <section class="card" id="a_look"><div class="card-h"><h3>Appearance <small>On this device only</small></h3></div>
+        <div class="agrid"><label class="afl"><span>${tx("Theme")}</span><div class="seg"><button type="button" class="pill ${document.documentElement.dataset.theme === "light" ? "on" : "g"}" onclick="if(document.documentElement.dataset.theme!=='light'){toggleTheme();adminPage()}">${tx("Light")}</button><button type="button" class="pill ${document.documentElement.dataset.theme === "light" ? "g" : "on"}" onclick="if(document.documentElement.dataset.theme==='light'){toggleTheme();adminPage()}">${tx("Dark")}</button></div></label>
+          <label class="afl"><span>${tx("Accent colour")}</span><input type="color" value="${ACC}" oninput="setAccent(this.value)"></label>
+          <label class="afl"><span>${tx("Lite mode (faster)")}</span><button type="button" class="swb ${LITE ? "on" : ""}" role="switch" aria-checked="${LITE}" onclick="toggleLite();adminPage()"><i></i></button></label></div></section>
+      <div class="savebar" id="admbar" hidden><span id="admn"></span><span class="grow"></span><button class="pill g" onclick="adminPage()">Cancel</button><button class="pill" onclick="admSave()">Save</button></div>
+    </div></div>`; }
+function admGo(id, a) { document.querySelectorAll(".admnav a").forEach(x => x.classList.toggle("on", x === a)); const e = $(id); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); }
+function admDirty(k) { ADM.dirty.add(k); const b = $("admbar"), n = $("admn"); if (b) b.hidden = false; if (n) n.textContent = `${ADM.dirty.size} ${tx(ADM.dirty.size > 1 ? "changes not saved" : "change not saved")}`; }
+function admFeat(k, b) { const on = !(ADM.features[k] !== false); ADM.features[k] = on; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); admDirty("f_" + k); }
+function admSet(grp, k, v) { ADM[grp][k] = v; admDirty(grp + "_" + k); }
+async function admSave() { const feats = {}; NAV.forEach(n => { if (!n[4] && !LOCKED.includes(n[0]) && ADM.dirty.has("f_" + n[0])) feats[n[0]] = ADM.features[n[0]] !== false; });
+  const d = ADM.defaults, body = { features: feats, shop: ADM.shop, defaults: { tva: +d.tva, warranty_phone: +d.warranty_phone, warranty_battery: +d.warranty_battery, page_size: +d.page_size } };
+  if (!String(ADM.shop.name || "").trim()) return toast(tx("The shop name cannot be empty"));
+  try { const r = await api("/system/settings", { method: "PUT", body: JSON.stringify(body) }); FEAT = { ...FEAT, ...r.features }; localStorage.setItem("feat", JSON.stringify(FEAT)); useSettings(r);
+    toast("Saved", true); shell(); } catch (e) { toast(e.message); } }
 // ---------- quick search (Ctrl+K) ----------
 function quick() { modal(`<div class="qk">{{search}}<input id="qk" aria-label="Search" placeholder="Search a page, IMEI, model, owner…" autocomplete="off"></div><div id="qr"></div>`); const inp = $("qk"); inp.focus();
   const btn = (act, label, sub) => `<button class="qi" onclick="closeModal();${act}">${label}${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
@@ -1186,7 +1322,7 @@ function quick() { modal(`<div class="qk">{{search}}<input id="qk" aria-label="S
   const items = () => [...$("qr").querySelectorAll(".qi")];   // keyboard: Enter opens the first result, arrows move
   inp.onkeydown = e => { const it = items(); if (e.key === "Enter" && it[0]) { e.preventDefault(); it[0].click(); } if (e.key === "ArrowDown" && it[0]) { e.preventDefault(); it[0].focus(); } };
   $("qr").onkeydown = e => { const it = items(), i = it.indexOf(document.activeElement); if (e.key === "ArrowDown") { e.preventDefault(); (it[i + 1] || it[0]).focus(); } if (e.key === "ArrowUp") { e.preventDefault(); i <= 0 ? inp.focus() : it[i - 1].focus(); } }; }
-function quickOpen(code, status) { const k = status === "sold" ? "sold" : "stock"; L[k].q = code; L[k].page = 1; if (k === "stock") Object.assign(L.stock, { cat: "", brand: "" }); go(k); }
+function quickOpen(code, status, id) { const k = status === "sold" ? "sold" : "stock"; L[k].q = code; L[k].page = 1; if (k === "stock") Object.assign(L.stock, { cat: "", brand: "" }); PANEL_NEXT = id || null; go(k); }
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (authed) quick(); }
   if (e.key === "Escape") { if ($("scan")) stopScan(); else if ($("menu")) closeMenu(); else if ($("modal")) closeModal(); else closeSide(); } });
 Object.assign(FR, { "Repairs": "Réparations", "Warranty": "Garantie", "New repair": "Nouvelle réparation", "Owner": "Propriétaire", "Repair": "Réparation", "Dates": "Dates", "Status": "Statut", "Received": "Reçu", "In repair": "En réparation", "Ready": "Prêt", "Delivered": "Livré",
@@ -1201,7 +1337,7 @@ async function api(path, opts = {}) { const get = !opts.method || opts.method ==
   if (get) { const c = _C.get(path); if (c && Date.now() - c.t < 20000) return c.v; } else _C.clear();
   const btn = !get && LB && Date.now() - LBt < 1500 && document.contains(LB) ? LB : null; if (btn) btn.classList.add("is-loading");
   try { const v = await apiRaw(path, opts); if (get) _C.set(path, { t: Date.now(), v }); else setTimeout(loadBell, 50); return v; } finally { if (!get) _C.clear(); if (btn) btn.classList.remove("is-loading"); } }   // a write also empties the cache AFTER it finishes
-function renderPage() { ({ dash, stock: () => list("stock"), sold: () => list("sold"), add: addPage, sell: () => sellPage(arg), tasjil: tasjilPage, tools: toolsPage, repairs: repairsPage, warranty: warrantyPage, billing: billingPage, customers: customersPage, suppliers: suppliersPage, instalments: instalmentsPage, cash: cashPage, backups: backupsPage, activity: activityPage, brands: brandsPage })[page](); }
+function renderPage() { ({ dash, stock: () => list("stock"), sold: () => list("sold"), add: addPage, sell: () => sellPage(arg), tasjil: tasjilPage, tools: toolsPage, repairs: repairsPage, warranty: warrantyPage, billing: billingPage, customers: customersPage, suppliers: suppliersPage, instalments: instalmentsPage, cash: cashPage, backups: backupsPage, activity: activityPage, brands: brandsPage, admin: adminPage })[page](); }
 // big libraries are loaded only when needed (and in idle time), not at startup
 const ZX_URL = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js", QR_URL = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const lib = (name, url, ready) => ready() ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = url; s.onload = ok; s.onerror = () => no(new Error("could not load " + name)); document.head.appendChild(s); });
@@ -1363,4 +1499,7 @@ Object.assign(FR, { "Today's ticket": "Ticket du jour", "Phones sold": "Téléph
   "do not sell": "à ne pas vendre", "price to fill in": "prix à compléter", "parallel phones": "téléphones parallèles", "Late instalments": "Facilités en retard", "due date passed": "échéance passée",
   "to give back to the client": "à rendre au client", "Backup": "Sauvegarde", "no backup yet": "aucune sauvegarde", "days ago": "jours", "done today": "faite aujourd'hui", "Type · supplier": "Type · fournisseur",
   "value": "valeur", "Brand": "Marque", "Not authorised in stock": "Non autorisés en stock", "Sales without a price": "Ventes sans prix", "To check on Sajalni": "À vérifier sur Sajalni", "Repairs ready": "Réparations prêtes" });
+Object.assign(FR, {"Hello": "Bonjour", "Good evening": "Bonsoir", "Scan or type an IMEI, a model, a client": "Scanner ou taper un IMEI, un modèle, un client", "Scan": "Scanner", "Scan a barcode": "Scanner un code-barres", "New invoice": "Nouvelle facture", "New repair": "Nouvelle réparation", "Cash today": "Caisse du jour", "No figure for yesterday": "Pas de chiffre pour hier", "vs yesterday": "par rapport à hier", "phones sold": "téléphones vendus", "phone sold": "téléphone vendu", "of sales": "des ventes", "on today's sales": "sur les ventes du jour", "Workshop": "Atelier", "repairs delivered": "réparations livrées", "repair delivered": "réparation livrée", "things are waiting for you": "choses attendent une action", "thing is waiting for you": "chose attend une action", "Nothing is waiting": "Rien n'attend", "All clear": "Tout est à jour", "Nothing needs your attention right now.": "Rien ne demande votre attention pour l'instant.", "Up to date": "À jour", "View": "Voir", "Fill in": "Compléter", "Check": "Vérifier", "Remind": "Relancer", "Back up": "Sauvegarder", "to collect": "à encaisser", "d": "j", "Warranties ending": "Garanties qui finissent", "within 30 days": "dans les 30 jours", "See the stock": "Voir le stock", "purchase value": "valeur d'achat", "By type": "Par type", "Repaired": "Réparés", "Others": "Autres", "phones in stock for more than 30 days": "téléphones en stock depuis plus de 30 jours", "phone in stock for more than 30 days": "téléphone en stock depuis plus de 30 jours", "Sold": "Vendus", "Your sales will show here.": "Vos ventes apparaîtront ici.", "Sell a phone": "Vendre un téléphone", "In stock": "En stock", "Nothing found": "Aucun résultat", "The same list as « To do » on the dashboard.": "La même liste que « À traiter » sur le tableau de bord.", "To do": "À traiter", "Details": "Détails", "Edit the sale": "Modifier la vente", "Cancel the sale": "Annuler la vente", "Not authorised on Sajalni: do not sell before a new check.": "Non autorisé sur Sajalni : ne pas vendre avant une nouvelle vérification.", "Serial number": "N° de série", "Owner": "Propriétaire", "Color": "Couleur", "Purchase": "Achat", "Supplier": "Fournisseur", "Purchase date": "Date d'achat", "days in stock": "jours en stock", "Purchase price": "Prix d'achat", "Sale": "Vente", "Expected sale": "Vente prévue", "Client": "Client", "Sale price": "Prix de vente", "Margin": "Marge", "Seller": "Vendeur", "Notes": "Notes", "History": "Historique", "No history yet": "Pas encore d'historique", "Close": "Fermer", "Phone": "Téléphone", "Undo": "Annuler", "removed from the stock": "retiré du stock", "removed": "supprimé", "Undone": "Annulé", "removed from the customer file": "retiré du fichier clients", "Payment of": "Paiement de", "Instalment plan of": "Facilité de", "Repair ticket deleted": "Ticket de réparation supprimé", "its number will be used again": "son numéro sera réutilisé", "No phone matches": "Aucun téléphone ne correspond", "Change the search or the filters.": "Changez la recherche ou les filtres.", "Clear the search and filters": "Effacer la recherche et les filtres", "No sale yet": "Aucune vente pour l'instant", "Every phone you sell shows here, with its invoice and warranty.": "Chaque téléphone vendu apparaît ici, avec sa facture et sa garantie.", "No phone in stock": "Aucun téléphone en stock", "Add your phones: scan the IMEI, the rest is filled in for known models.": "Ajoutez vos téléphones : scannez l'IMEI, le reste se remplit pour les modèles déjà connus.", "New customer": "Nouveau client", "Sell on instalments": "Vendre en facilité", "No repair matches": "Aucune réparation ne correspond", "No repair here": "Aucune réparation ici", "When a client leaves a phone, create a ticket: you follow the fault, the price and the day it is ready, and the client gets a receipt.": "Quand un client vous laisse un téléphone, créez un ticket : vous suivez la panne, le prix et le jour où il est prêt, et le client reçoit un reçu.", "Change or clear the search.": "Modifiez ou effacez la recherche.", "Save and add another": "Enregistrer et ajouter un autre", "« Save and add another » keeps the model, supplier and prices: only the IMEI of the next phone is left to scan.": "« Enregistrer et ajouter un autre » garde le modèle, le fournisseur et les prix : il ne reste qu'à scanner l'IMEI du téléphone suivant.", "Already known": "Déjà connu", "in stock": "en stock", "Last one added": "Dernier ajouté le", "supplier": "fournisseur", "buy": "achat", "sale": "vente", "Ignore": "Ignorer", "Filled in like the last one: check and scan the IMEI": "Rempli comme le dernier : vérifiez puis scannez l'IMEI", "Saved": "Enregistré", "phones added": "téléphones ajoutés", "phone added": "téléphone ajouté", "Saving…": "Enregistrement…", "Save": "Enregistrer", "Administration": "Administration", "always visible": "toujours visible", "months": "mois", "No warranty": "Sans garantie", "Menu pages": "Pages du menu", "Shop and invoices": "Boutique et factures", "Default values": "Valeurs par défaut", "Appearance": "Apparence", "A hidden page leaves the menu on every device; its data stays.": "Une page masquée disparaît du menu sur tous les appareils ; ses données restent.", "Printed at the top of every invoice, quote and receipt.": "Imprimé en haut de chaque facture, devis et reçu.", "Shop name": "Nom de la boutique", "Activity": "Activité", "Tax number (MF)": "Matricule fiscal (MF)", "Address": "Adresse", "Optional": "Facultatif", "Default VAT": "TVA par défaut", "Phone warranty": "Garantie téléphone", "Battery warranty": "Garantie batterie", "Lines per page": "Lignes par page", "On this device only": "Sur cet appareil seulement", "Theme": "Thème", "Light": "Clair", "Dark": "Sombre", "Accent colour": "Couleur d'accent", "Lite mode (faster)": "Mode léger (plus rapide)", "Cancel": "Annuler", "changes not saved": "modifications non enregistrées", "change not saved": "modification non enregistrée", "The shop name cannot be empty": "Le nom de la boutique ne peut pas être vide", "This page cannot be hidden: ": "Cette page ne peut pas être masquée : ", "Overview": "Vue d'ensemble", "Data": "Données"});
+Object.assign(FR, { "Use these details": "Remplir" });
+RX.push([/^Hello, (.+)$/, "Bonjour, $1"]);
 boot();

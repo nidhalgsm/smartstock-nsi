@@ -107,10 +107,12 @@ def _alerts_compute(days: int):
     old = sorted(({**d, "checked_at": last[d["id"]]["checked_at"], "days": (now() - iso(last[d["id"]]["checked_at"])).days} for d in devs
                   if d["category"] == "parallele" and not d.get("is_repair") and saj_of(d["sajalni_status"]) and d["id"] in last
                   and iso(last[d["id"]]["checked_at"]) < cut), key=lambda x: -x["days"])
-    wl = []  # warranties (phone 12 months, battery 3 months) ending soon
+    from .system import app_defaults  # warranty months set in Administration (default: phone 12, battery 3)
+    dft = app_defaults(); wp, wb = int(dft.get("warranty_phone", 12)), int(dft.get("warranty_battery", 3))
+    wl = []  # warranties ending soon
     for s in fetch_all(lambda: sb.table("sales").select("id,sale_date,client_name,devices(model,imei1)").is_("cancelled_at", "null")
-                       .gte("sale_date", (now() - timedelta(days=370)).isoformat()).order("id")):
-        for kind, m in (("phone", 12), ("battery", 3)):
+                       .gte("sale_date", (now() - timedelta(days=31 * max(wp, wb) + 5)).isoformat()).order("id")):
+        for kind, m in (("phone", wp), ("battery", wb)):
             end = add_months(iso(s["sale_date"]), m)
             if now() <= end <= now() + timedelta(days=days):
                 dv = s.get("devices") or {}

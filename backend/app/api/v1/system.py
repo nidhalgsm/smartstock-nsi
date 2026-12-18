@@ -1,8 +1,8 @@
 import re
 import time
-from typing import Optional
+from typing import Dict, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from ...core import sb, current_user, audit
 
 router = APIRouter(prefix="/system", tags=["system"])
@@ -58,31 +58,90 @@ def check(user=Depends(current_user)):
     return out
 
 
-# ---------- shop settings shared by every device (Settings menu): which sections are switched on ----------
+# ---------- Administration page: settings shared by every device (stored in app_settings, migration 012) ----------
 FEATURES = {"suppliers": True, "customers": True}
+# pages that can be hidden from the menu; Dashboard, Stock, Add, Sell, Sold and Administration always stay
+HIDEABLE = {"brands", "suppliers", "billing", "customers", "warranty", "cash", "instalments", "tasjil", "repairs", "tools", "backups"}
+SHOP = {"name": "Nidhal Services Informatiques", "line": "Vente Téléphones et Accessoires", "tel": "98 151 001 / 29 750 253", "mf": "1520349/E", "address": ""}
+DEFAULTS = {"tva": 19, "warranty_phone": 12, "warranty_battery": 3, "page_size": 20}
+_SET = {"t": 0.0, "v": None}
+
+
+def _read():
+    rows = sb.table("app_settings").select("key,value").in_("key", ["features", "shop", "defaults"]).execute().data
+    got = {r["key"]: r.get("value") or {} for r in rows}
+    return {"features": {**FEATURES, **got.get("features", {})}, "shop": {**SHOP, **got.get("shop", {})},
+            "defaults": {**DEFAULTS, **got.get("defaults", {})}}
+
+
+def app_defaults():
+    """Default values (VAT, warranty months, lines per page), read at most once a minute; built-in values if the table is missing."""
+    if _SET["v"] is None or time.time() - _SET["t"] > 60:
+        try:
+            _SET["v"] = _read()["defaults"]
+        except Exception:
+            _SET["v"] = dict(DEFAULTS)
+        _SET["t"] = time.time()
+    return _SET["v"]
 
 
 @router.get("/settings")
 def get_settings(user=Depends(current_user)):
     try:
-        r = sb.table("app_settings").select("value").eq("key", "features").execute().data
-        return {"features": {**FEATURES, **(r[0]["value"] if r else {})}, "saved": True}
+        return {**_read(), "saved": True}
     except Exception:
-        return {"features": dict(FEATURES), "saved": False}  # migration 012 not run: everything on
+        return {"features": dict(FEATURES), "shop": dict(SHOP), "defaults": dict(DEFAULTS), "saved": False}  # migration 012 not run
+
+
+class ShopIn(BaseModel):
+    name: Optional[str] = Field(None, max_length=80)
+    line: Optional[str] = Field(None, max_length=120)
+    tel: Optional[str] = Field(None, max_length=60)
+    mf: Optional[str] = Field(None, max_length=40)
+    address: Optional[str] = Field(None, max_length=160)
+
+
+class DefaultsIn(BaseModel):
+    tva: Optional[float] = Field(None, ge=0, le=100)
+    warranty_phone: Optional[int] = Field(None, ge=0, le=60)
+    warranty_battery: Optional[int] = Field(None, ge=0, le=60)
+    page_size: Optional[Literal[10, 20, 30, 40, 50, 100]] = None
 
 
 class FeaturesIn(BaseModel):
-    suppliers: Optional[bool] = None
+    suppliers: Optional[bool] = None   # older app versions send these two directly
     customers: Optional[bool] = None
+    features: Optional[Dict[str, bool]] = None
+    shop: Optional[ShopIn] = None
+    defaults: Optional[DefaultsIn] = None
 
 
 @router.put("/settings")
 def put_settings(f: FeaturesIn, user=Depends(current_user)):
-    cur = get_settings(user)["features"]
-    cur.update({k: v for k, v in f.model_dump().items() if v is not None})
+    cur = get_settings(user)
+    feats = {k: v for k, v in (f.features or {}).items()}
+    feats.update({k: v for k, v in (("suppliers", f.suppliers), ("customers", f.customers)) if v is not None})
+    bad = sorted(set(feats) - HIDEABLE)
+    if bad:
+        raise HTTPException(400, "This page cannot be hidden: " + ", ".join(bad))
+    out, notes = {}, []
+    if feats:
+        out["features"] = {**cur["features"], **feats}
+        notes.append(", ".join(f"{k}: {'on' if v else 'off'}" for k, v in feats.items()))
+    if f.shop:
+        out["shop"] = {**cur["shop"], **{k: v.strip() for k, v in f.shop.model_dump().items() if v is not None}}
+        if not out["shop"]["name"]:
+            raise HTTPException(400, "The shop name cannot be empty")
+        notes.append("shop details")
+    if f.defaults:
+        out["defaults"] = {**cur["defaults"], **{k: v for k, v in f.defaults.model_dump().items() if v is not None}}
+        notes.append("default values")
     try:
-        sb.table("app_settings").upsert({"key": "features", "value": cur}).execute()
+        for k, v in out.items():
+            sb.table("app_settings").upsert({"key": k, "value": v}).execute()
     except Exception:
         raise HTTPException(400, "Run database migration 012 first (settings)")
-    audit(user, "settings.update", "settings", "features", ", ".join(f"{k}: {'on' if v else 'off'}" for k, v in cur.items()))
-    return {"features": cur, "saved": True}
+    _SET["v"] = None
+    if out:
+        audit(user, "settings.update", "settings", ",".join(out), "; ".join(notes))
+    return {**cur, **out, "saved": True}
