@@ -1,6 +1,6 @@
 # SmartStock NSI : journal des modifications
 
-Version actuelle : **v29** du 18 décembre 2026. Le serveur affiche `"version":"v22"` sur `/health`.
+Version actuelle : **v30** du 18 décembre 2026. Le serveur affiche `"version":"v23"` sur `/health`.
 
 ---
 
@@ -65,6 +65,17 @@ Pour une base **vide** (nouveau projet Supabase) : lance `database/01_schema_fre
 ---
 
 ## 4. Journal par version
+
+### v30 : sauvegarde Excel complète, sur une seule feuille (18/12)
+- **Tout dans le même fichier :** la sauvegarde Excel contient les 12 tables de la base, avec chaque colonne, sur **une seule feuille**. Elle ajoute les marques, le journal d'activité et les réglages.
+- **Sommaire en haut :** les chiffres clés, puis la liste des tableaux ; un clic sur un nom amène au tableau.
+- **Les tableaux, l'un sous l'autre**, chacun avec son titre et son nombre de lignes, en vrais tableaux Excel (filtres, tri, lignes alternées) :
+  - Stock ; Téléphones vendus (le téléphone avec sa vente : date, facture, client, prix, marge, vendeur) ; Tous les téléphones ; Ventes, y compris les annulées ;
+  - Factures et devis ; Lignes de factures ; Clients ;
+  - Fournisseurs ; Paiements fournisseurs ; Facilités ; Paiements facilités ;
+  - Réparations ; Sajalni ; Marques ; Activité ; Réglages.
+- **Aucune donnée oubliée :** une colonne de la base sans colonne prévue est ajoutée à la fin de son tableau. Seuls les identifiants internes et les PDF n'y sont pas ; la copie `.json.gz` garde tout.
+- **Base de données :** aucune migration.
 
 ### v29 : tableau de bord « comptoir », panneau de détail, Administration (18/12)
 - **Tableau de bord :**

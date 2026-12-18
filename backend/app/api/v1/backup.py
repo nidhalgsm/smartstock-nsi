@@ -16,11 +16,11 @@ from ...core import sb, settings, current_user, audit, fetch_all, paged
 from ...backup_xlsx import build_xlsx, xlsx_name
 
 router = APIRouter(tags=["backup"])
-# every table of the app; PDFs are left out (they are rebuilt from the documents' data)
+# every table of the database (12); PDFs are left out (they are rebuilt from the documents' data)
 TABLES = {"devices": "*", "sales": "*", "repairs": "*", "tasjil_checks": "*", "customers": "*", "supplier_payments": "*",
           "instalment_plans": "*", "instalment_payments": "*",
           "documents": "id,kind,number,ref_number,doc_date,client_name,client_address,client_mf,client_phone,items,timbre,notes,total_ttc,sale_id,customer_id,created_at,deleted_at,tva_rate,tva_note,regime,manual_no",
-          "app_settings": "key,value,updated_at", "brands": "id,name,created_at"}
+          "app_settings": "key,value,updated_at", "brands": "id,name,created_at", "audit_log": "*"}
 # columns added by a later migration: if it is not run yet, the table is read without them
 LATER = {"documents": ",tva_rate,tva_note,regime,manual_no"}
 _EMAILS = {}
