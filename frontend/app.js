@@ -547,7 +547,7 @@ async function saveForm(e, id) { e.preventDefault(); const g = k => $(k).value, 
     brand: g("brand") || null, supplier_phone: rep ? null : (g("supplier_phone") || null) };
   const lbl = btn ? btn.innerHTML : ""; if (btn) { btn.disabled = true; btn.textContent = tx("Saving…"); } if (err) err.innerHTML = "";
   try { const r = await api(id ? "/devices/" + id : "/devices", { method: id ? "PATCH" : "POST", body: JSON.stringify(body) });
-    const bad = id && r && r.id ? ["category", "imei1", "imei2", "serial_number", "model", "color", "ram", "rom", "purchase_price", "expected_sale_price", "notes"].concat(rep ? [] : ["supplier_name", "sajalni_status"]).filter(k => !sameVal(body[k], r[k])) : [];
+    const bad = id && r && r.id ? ["category", "imei1", "imei2", "serial_number", "model", "color", "ram", "rom", "purchase_price", "expected_sale_price", "notes"].concat(rep ? [] : ["supplier_name", "sajalni_status"]).filter(k => !(k === "model" ? sameModel(body.model, r.model) : (k === "ram" || k === "rom") && body[k] == null ? true : sameVal(body[k], r[k]))) : [];
     if (bad.length) throw new Error("The server answered OK but did not store: " + bad.join(", ") + ". Run the database migrations (see the red banner) and reload.");
     if (!id && e.submitter && e.submitter.name === "again") { ADDED = (ADDED || 0) + 1; toast(`${tx("Saved")} · ${ADDED} ${tx(ADDED > 1 ? "phones added" : "phone added")}`, true);
       for (const k of ["imei1", "imei2", "serial_number"]) { const f = $(k); if (f) f.value = ""; } if (btn) { btn.disabled = false; btn.innerHTML = lbl; } const f = $("imei1"); if (f) f.focus(); return; }
@@ -1350,6 +1350,9 @@ function toggleLite() { LITE = !LITE; try { localStorage.setItem("lite", LITE ? 
 
 
 // ---------- v10: save verification + database check ----------
+// the server writes the model as the rest of the stock spells it, with RAM/ROM ("galaxy a16" + 4/128 -> "Galaxy A16 4/128"): same phone
+const modelKey = v => String(v ?? "").toLowerCase().replace(/\b\d+\s*(gb|go|g|tb|to)?\s*\/\s*\d+\s*(gb|go|g|tb|to)?\b|\b\d+\s*(gb|go|tb|to)\b/g, " ").replace(/[^a-z0-9]+/g, "");
+const sameModel = (a, b) => modelKey(a) === modelKey(b) || (!String(a ?? "").trim() && !String(b ?? "").trim());
 const sameVal = (a, b) => { const x = a ?? "", y = b ?? ""; return String(x).trim() === String(y).trim() || (x !== "" && y !== "" && Number(x) === Number(y)); };
 async function checkSystem() { try { const r = await api("/system/check"), need = ((r && r.missing) || []).filter(m => !["007", "008"].includes(m.migration));   // 007/008 are optional speed-ups
   if (!need.length) { window.SYS = ""; if ($("sysbar")) $("sysbar").innerHTML = ""; return; }
